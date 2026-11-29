@@ -23,7 +23,8 @@ Search uses the iTunes Search API (`entity=song`, `media=music`, `country=PH`, `
 - `src/services/music/` holds everything provider-specific: `itunes.ts` (request), `music.mapper.ts` (raw result to `Song`), `music.service.ts` (cache, de-duplication, cancellation), `music.types.ts` (`Song`, `MusicProvider`), `previewPlayer.ts` (one shared audio element).
 - `src/hooks/useSongSearch.ts` (debounced search state) and `src/hooks/usePreview.ts` (playback state for one preview URL) are the only bridge to React.
 - To add a provider (e.g. Jamendo): implement `MusicProvider` returning `Song[]` and register it in `music.service.ts`. The UI does not change.
-- **Migration:** run `npx supabase db push` to apply `20260201000000_add_song_provider.sql` (adds `song_provider` and `song_track_id`, and returns them from `get_dedication`), then redeploy the `create-dedication` function.
+- **Explore** is a public feed of the newest active dedications (`list_recent_dedications`, migration `20260301000000_public_feed.sql`). Tapping one opens `/s/<slug>`, the same intro screen the recipient sees.
+- **Migrations (run BEFORE redeploying the function, or saving fails):** `npx supabase db push` applies `20260201000000_add_song_provider.sql` (adds `song_provider` and `song_track_id`, and returns them from `get_dedication`), then redeploy the `create-dedication` function.
 - **Tests:** `npm test` runs the service tests (mapper, URL building, cache, cancellation, error handling) with a mocked `fetch`.
 
 Audio is streamed straight from Apple's preview URL when the user presses play. Nothing is downloaded or stored; only URLs are saved.

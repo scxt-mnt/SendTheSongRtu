@@ -121,3 +121,17 @@ export async function getDedication(slug: string): Promise<LoadResult> {
     return { s: "error" };
   }
 }
+
+export type FeedResult = { s: "ok"; data: DedicationRow[] } | { s: "error" };
+
+/** Loads the newest public dedications for the Explore page through the `list_recent_dedications` RPC. */
+export async function listRecentDedications(limit = 30): Promise<FeedResult> {
+  if (!supabase) return { s: "error" };
+  try {
+    const { data, error } = await supabase.rpc("list_recent_dedications", { p_limit: limit });
+    if (error || !Array.isArray(data)) return { s: "error" };
+    return { s: "ok", data: data as DedicationRow[] };
+  } catch {
+    return { s: "error" };
+  }
+}

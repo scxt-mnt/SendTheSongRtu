@@ -1,7 +1,7 @@
 // @ts-nocheck — UI ported as-is from the HTML prototype; add types gradually. New code in src/lib is fully typed.
 import {useState,useEffect,useCallback,memo} from "react";
 import {Routes,Route,useNavigate,useLocation,useParams,Navigate} from "react-router-dom";
-import {createDedication,getDedication,validateDedication,draftToInput} from "./lib/dedications";
+import {createDedication,getDedication,listRecentDedications,validateDedication,draftToInput} from "./lib/dedications";
 import {useSongSearch} from "./hooks/useSongSearch";
 import {usePreview} from "./hooks/usePreview";
 import {songKey,providerLabel,MIN_QUERY_LENGTH} from "./services/music";
@@ -23,12 +23,6 @@ const SONGS0=[
 ];
 const SONGS=SONGS0.map(x=>({...x,id:String(x.id),provider:"sample"}));
 const PROMPTS=["I heard this and thought of you.","No reason. You just came to mind.","Thank you for being there this semester.","For the late-night study sessions.","Play this on your way home."];
-const SAMPLES=[
- {campus:"Boni",to:"Ate Jem",from:"Anonymous",song:SONGS[1],msg:"You carried our whole group project. This one’s for you."},
- {campus:"Pasig",to:"Paolo",from:"",song:SONGS[4],msg:"Saw you at the library again. This is the song I hum whenever you walk past."},
- {campus:"Boni",to:"Bea",from:"Migs",song:SONGS[10],msg:"Remember the canteen? Same table, same song. Happy birthday."},
- {campus:"Pasig",to:"Kuya Renz",from:"Your block",song:SONGS[0],msg:"For every late jeep ride we shared after lab."},
-];
 
 const P={play:"M7 4.5v15l12-7.5z",pause:"M7 4h3.5v16H7zM13.5 4H17v16h-3.5z",search:"M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM21 21l-4.3-4.3",back:"M15 5l-7 7 7 7",check:"M5 12.5l4.5 4.5L19 7.5",copy:"M9 9h10v11H9zM5 15V4h10",arrow:"M5 12h14M13 6l6 6-6 6",plus:"M12 5v14M5 12h14",ext:"M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5",moon:"M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z",sun:"M12 16a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"};
 const Ic=({n,s=18,fill})=><svg width={s} height={s} viewBox="0 0 24 24" fill={fill?"currentColor":"none"} stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={P[n]}/></svg>;
@@ -110,7 +104,7 @@ const Home=({go})=><main className="relative isolate overflow-hidden bg-canvas" 
   <L k={35} c="w-[22%] h-[14%] right-[8%] bottom-[24%] lg:right-[22%] lg:bottom-[12%]"><div className="dots-w w-full h-full bob opacity-70" style={{animationDuration:"9s"}}/></L>
   <L k={70} c="right-[12%] bottom-[14%] sm:right-[16%] lg:right-[17%] lg:bottom-[22%]"><div className="bob" style={{"--r":"-6deg"}}>
    <Art song={SONGS[1]} className={`w-28 sm:w-36 lg:w-44 aspect-square ${sh}`}/>
-   <span className="inline-block mt-2 bg-canvas rounded-full px-3 py-1 text-xs shadow-[0_8px_16px_-6px_rgba(0,0,0,.3)]">Paper Lanterns</span></div></L>
+   <span className="inline-block mt-2 bg-canvas rounded-full px-3 py-1 text-xs shadow-[0_8px_16px_-6px_rgba(0,0,0,.3)]">Your song here</span></div></L>
   <L k={-55} c="[@media(max-height:520px)]:hidden right-[4%] top-[54%] sm:top-[34%] lg:right-[5%] lg:top-[32%]"><div className="bob" style={{"--r":"6deg",animationDuration:"10s"}}>
    <Art song={SONGS[2]} className={`w-16 sm:w-20 lg:w-28 aspect-square ${sh}`}/></div></L>
   <L k={30} c="[@media(max-height:520px)]:hidden left-[5%] bottom-[3%] sm:left-[8%] lg:left-auto lg:right-[36%] lg:bottom-[7%]"><div className="bob bg-canvas border border-line rounded-full pl-1.5 pr-4 py-1.5 flex items-center gap-2.5 shadow-[0_18px_30px_-14px_rgba(0,0,0,.3)]" style={{"--r":"2deg",animationDuration:"8s"}}>
@@ -128,24 +122,31 @@ const Home=({go})=><main className="relative isolate overflow-hidden bg-canvas" 
 </main>;
 
 /* ---------- Explore ---------- */
-const Explore=({go,open,back})=><main className="max-w-6xl mx-auto px-5 sm:px-8 pb-10">
+const Explore=({go,open,back})=>{
+ const [st,setSt]=useState({s:"loading"});const [tick,setTick]=useState(0);
+ useEffect(()=>{let live=true;setSt({s:"loading"});listRecentDedications().then(r=>{if(live)setSt(r)});return()=>{live=false}},[tick]);
+ const items=st.s==="ok"?st.data:[];
+ return <main className="max-w-6xl mx-auto px-5 sm:px-8 pb-10">
  <Back back={back}/>
  <div className="lg:grid lg:grid-cols-12 gap-10 mt-6">
   <div className="lg:col-span-4 relative min-h-[140px]">
-   <h1 className="font-serif font-bold text-[clamp(2.4rem,9.5vw,3.75rem)] tracking-tight leading-[0.98] [text-wrap:balance]">Sent this week.</h1>
-   <p className="text-mute mt-4 max-w-xs">Sample dedications from the RTU hallways. Tap one to open it.</p>
+   <h1 className="font-serif font-bold text-[clamp(2.4rem,9.5vw,3.75rem)] tracking-tight leading-[0.98] [text-wrap:balance]">Recently sent.</h1>
+   <p className="text-mute mt-4 max-w-xs">Songs people have sent across RTU. Tap one to open it.</p>
    <div className="hidden lg:block blob blob-ink w-40 h-40 !relative mt-14 opacity-95"/>
   </div>
   <ul className="lg:col-span-8 mt-8 lg:mt-0 divide-y divide-line border-y border-line">
-   {SAMPLES.map((s,i)=><li key={i}><button onClick={()=>open(s)} className="w-full text-left py-5 flex gap-4 items-center group">
-    <Art song={s.song} className="w-16 h-16 sm:w-20 sm:h-20 shrink-0"/>
-    <div className="min-w-0 flex-1"><p className="font-serif font-bold text-xl sm:text-2xl leading-tight">{s.song.title}</p><p className="text-sm text-mute">For {s.to} · {s.campus} campus · {s.song.artist}</p><p className="text-sm text-mute mt-1 line-clamp-1 italic">“{s.msg}”</p></div>
+   {st.s==="loading"&&<li role="status" className="py-10 text-mute flex items-center gap-3"><span className="text-wine"><Eq on/></span>Loading songs…</li>}
+   {st.s==="error"&&<li className="py-10"><p role="alert" className="text-mute">We couldn’t load the songs. Check your connection and try again.</p><button onClick={()=>setTick(t=>t+1)} className="mt-3 px-5 py-2.5 rounded-full border border-line text-sm hover:border-ink transition-colors">Try again</button></li>}
+   {st.s==="ok"&&!items.length&&<li className="py-10 text-mute">Nothing here yet. Be the first to send a song.</li>}
+   {items.map(r=>{const v=rowToView(r);return <li key={r.slug}><button onClick={()=>open(r.slug)} className="w-full text-left py-5 flex gap-4 items-center group">
+    <Art song={v.song} className="w-16 h-16 sm:w-20 sm:h-20 shrink-0"/>
+    <div className="min-w-0 flex-1"><p className="font-serif font-bold text-xl sm:text-2xl leading-tight break-words">{v.song.title}</p><p className="text-sm text-mute">For {v.to||"someone"}{v.campus?` · ${v.campus} campus`:""} · {v.song.artist}</p><p className="text-sm text-mute mt-1 line-clamp-1 italic">“{v.msg}”</p></div>
     <span className="text-mute group-hover:text-wine transition-colors"><Ic n="arrow"/></span>
-   </button></li>)}
+   </button></li>})}
   </ul>
  </div>
  <div className="mt-12"><button onClick={()=>go("create")} className="bg-ink text-onink rounded-full px-7 py-3.5 font-medium hover:bg-wine transition-colors">Send a song</button></div>
-</main>;
+</main>};
 
 /* ---------- Create ---------- */
 const SongRow=memo(({s,sel,onPick})=>{
@@ -313,7 +314,7 @@ export default function App(){
  const v=loc.pathname==="/"?"home":loc.pathname.startsWith("/explore")?"explore":loc.pathname.startsWith("/create")?"create":"view";
  const go=x=>{const to=x==="home"?"/":"/"+x;if(to!==loc.pathname)nav(to);window.scrollTo(0,0)};
  const back=()=>{(window.history.state?.idx??0)>0?nav(-1):nav("/");window.scrollTo(0,0)};
- const open=x=>{nav("/preview",{state:{d:x}});window.scrollTo(0,0)};
+ const open=slug=>{nav("/s/"+slug);window.scrollTo(0,0)};
  const [d,setD]=useState(()=>{const e={song:null,to:"",from:"",msg:"",campus:""};try{const r={...e,...JSON.parse(localStorage.getItem("sts-draft")||"{}")},sg=r.song;if(!(sg&&sg.provider&&sg.provider!=="sample"&&sg.title&&sg.artist&&sg.id))r.song=null;return r}catch(x){return e}});
  const [dark,setDark]=useState(()=>document.documentElement.classList.contains("dark"));
  const toggle=()=>{const n=!dark;setDark(n);document.documentElement.classList.toggle("dark",n);try{localStorage.setItem("sts-theme",n?"dark":"light")}catch(e){}};
