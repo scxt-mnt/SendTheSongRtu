@@ -27,6 +27,8 @@ class PreviewPlayer {
   private listeners = new Set<() => void>();
   private pendingSeek: number | null = null;
   private attempt = 0;
+  private warmEl: HTMLAudioElement | null = null;
+  private warmSrc: string | null = null;
 
   subscribe = (fn: () => void): (() => void) => {
     this.listeners.add(fn);
@@ -101,6 +103,18 @@ class PreviewPlayer {
     if (this.state.src !== src || this.state.status === "error") return this.load(src, startAt);
     if (startAt != null) this.applySeek(a, startAt);
     return this.start(a);
+  }
+
+  /**
+   * Starts downloading a preview in the background so a later play() begins almost instantly.
+   * Keeps one warm-up at a time. (iOS Safari ignores preload until a tap, so there it is a no-op.)
+   */
+  warm(src: string) {
+    if (typeof Audio === "undefined" || src === this.warmSrc || src === this.state.src) return;
+    if (!this.warmEl) { this.warmEl = new Audio(); this.warmEl.preload = "auto"; }
+    this.warmSrc = src;
+    this.warmEl.src = src;
+    this.warmEl.load();
   }
 
   pause() {

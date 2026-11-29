@@ -30,6 +30,11 @@ Search uses the iTunes Search API (`entity=song`, `media=music`, `country=PH`, `
 
 Audio is streamed straight from Apple's preview URL when the user presses play. Nothing is downloaded or stored; only URLs are saved.
 
+## Phone UX and speed
+- `src/hooks/useViewportVars.ts` watches the on-screen keyboard (Visual Viewport API) and sets `--vvh`, `--kb` and `html[data-kb]`. Elements with the `kb-hide` class (the fixed bottom bar on Create) hide while the keyboard is open, the song list height follows the visible area, and a focused field scrolls to the middle of the screen.
+- Fields use the right mobile keyboard hints (`enterKeyHint`, `autoCapitalize`, `autoCorrect`), Enter moves to the next field, and Enter on a search box closes the keyboard so results are visible. All inputs are 16px+ so iOS doesn't zoom.
+- Opening a song starts the preview in the same tap, and the preview is warmed up in the background (`previewPlayer.warm`). Explore uses small cover thumbnails, shows the last results instantly (then refreshes), and loads 20 songs first with **Show more**.
+
 ## Install as an app (PWA)
 `public/manifest.webmanifest`, `public/sw.js` and the icons (`icon-192.png`, `icon-512.png`, `icon-maskable-512.png`, `apple-touch-icon.png`) make the site installable. An **Install app** button appears on Home and Explore: Chrome, Edge and Android show the browser's install dialog, and iPhone/iPad show the Add to Home Screen steps. It hides itself once the app is installed. The service worker is registered only in production builds (`npm run build`), so test install on the deployed site over HTTPS, not in `npm run dev`. It caches only the app shell; Supabase, iTunes and audio always use the network.
 

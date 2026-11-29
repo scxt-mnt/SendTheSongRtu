@@ -5,6 +5,8 @@ import {createDedication,getDedication,listRecentDedications,validateDedication,
 import {useSongSearch} from "./hooks/useSongSearch";
 import {usePreview} from "./hooks/usePreview";
 import {useInstall} from "./hooks/useInstall";
+import {useViewportVars} from "./hooks/useViewportVars";
+import {previewPlayer} from "./services/music/previewPlayer";
 import {songKey,providerLabel,MIN_QUERY_LENGTH} from "./services/music";
 
 
@@ -142,13 +144,18 @@ const Home=({go})=><main className="relative isolate overflow-hidden bg-canvas" 
 </main>;
 
 /* ---------- Explore ---------- */
+/* Covers are saved at 512px, but the list only shows ~80px thumbnails, so ask Apple's CDN for a smaller file. */
+const thumb=(u,n=200)=>u?u.replace(/\/\d+x\d+bb\.(jpg|png|webp)$/i,`/${n}x${n}bb.$1`):u;
+/* Last results per search/filter, shown instantly on return while a fresh copy loads in the background. */
+const feedCache=new Map();
 const CAMPUS_FILTERS=[["","All"],["Pasig","Pasig"],["Boni","Boni"]];
 const Explore=({go,open,back})=>{
- const [st,setSt]=useState({s:"loading"});const [tick,setTick]=useState(0);
- const [q,setQ]=useState("");const [dq,setDq]=useState("");const [campus,setCampus]=useState("");
+ const [st,setSt]=useState(()=>{const c=feedCache.get("||20");return c?{s:"ok",data:c,busy:true}:{s:"loading"}});const [tick,setTick]=useState(0);
+ const [q,setQ]=useState("");const [dq,setDq]=useState("");const [campus,setCampus]=useState("");const [limit,setLimit]=useState(20);
  useEffect(()=>{const t=setTimeout(()=>setDq(q.trim()),300);return()=>clearTimeout(t)},[q]);
- useEffect(()=>{let live=true;setSt(p=>p.s==="ok"?{...p,busy:true}:{s:"loading"});
-  listRecentDedications({search:dq,campus}).then(r=>{if(live)setSt(r)});return()=>{live=false}},[tick,dq,campus]);
+ useEffect(()=>{let live=true;const key=`${dq}|${campus}|${limit}`,hit=feedCache.get(key);
+  setSt(p=>hit?{s:"ok",data:hit,busy:true}:p.s==="ok"?{...p,busy:true}:{s:"loading"});
+  listRecentDedications({search:dq,campus,limit}).then(r=>{if(!live)return;if(r.s==="ok"){feedCache.set(key,r.data);if(feedCache.size>12)feedCache.delete(feedCache.keys().next().value)}setSt(r)});return()=>{live=false}},[tick,dq,campus,limit]);
  const items=st.s==="ok"?st.data:[];
  const filtered=!!dq||!!campus;
  const clear=()=>{setQ("");setDq("");setCampus("")};
@@ -162,7 +169,7 @@ const Explore=({go,open,back})=>{
   </div>
   <div className="lg:col-span-8 mt-8 lg:mt-0 min-w-0">
    <div className="relative"><span className="absolute left-0 top-1/2 -translate-y-1/2 text-mute"><Ic n="search"/></span>
-    <input type="search" value={q} onChange={e=>setQ(e.target.value)} maxLength={40} placeholder="Search by recipient name" aria-label="Search by recipient name" autoComplete="off" className="w-full bg-transparent border-b border-ink/25 focus:border-ink py-2.5 pl-8 pr-2 text-lg outline-none placeholder:text-mute/60 transition-colors"/></div>
+    <input type="search" value={q} onChange={e=>setQ(e.target.value)} maxLength={40} placeholder="Search by recipient name" aria-label="Search by recipient name" autoComplete="off" autoCorrect="off" autoCapitalize="none" spellCheck={false} inputMode="search" enterKeyHint="search" onKeyDown={e=>{if(e.key==="Enter")e.currentTarget.blur()}} className="w-full bg-transparent border-b border-ink/25 focus:border-ink py-2.5 pl-8 pr-2 text-lg outline-none placeholder:text-mute/60 transition-colors"/></div>
    <div role="group" aria-label="Filter by campus" className="flex flex-wrap gap-2 mt-4">{CAMPUS_FILTERS.map(([v,l])=><button key={l} type="button" aria-pressed={campus===v} onClick={()=>setCampus(v)} className={`h-10 px-5 rounded-full border text-sm transition-colors ${campus===v?"bg-ink text-onink border-ink":"border-line hover:border-ink"}`}>{v?`${l} campus`:l}</button>)}</div>
    <p className="sr-only" role="status">{st.s==="ok"&&!st.busy?`${items.length} songs found`:""}</p>
    <ul aria-busy={st.s==="ok"&&!!st.busy} className={`mt-4 divide-y divide-line border-y border-line transition-opacity ${st.busy?"opacity-60":""}`}>
@@ -172,11 +179,12 @@ const Explore=({go,open,back})=>{
      ?<li className="py-10 text-mute"><p>{dq?<>No songs for “{dq}”</>:"No songs"}{campus?` on ${campus} campus`:""}.</p><button onClick={clear} className="mt-3 px-5 py-2.5 rounded-full border border-line text-sm hover:border-ink transition-colors">Clear search and filters</button></li>
      :<li className="py-10 text-mute">Nothing here yet. Be the first to send a song.</li>)}
     {items.map(r=>{const v=rowToView(r);return <li key={r.slug}><button onClick={()=>open(r.slug)} className="w-full text-left py-5 flex gap-4 items-center group">
-     <Art song={v.song} className="w-16 h-16 sm:w-20 sm:h-20 shrink-0"/>
+     <Art song={{...v.song,artwork:thumb(v.song.artwork)}} className="w-16 h-16 sm:w-20 sm:h-20 shrink-0"/>
      <div className="min-w-0 flex-1"><p className="font-serif font-bold text-xl sm:text-2xl leading-tight break-words">{v.song.title}</p><p className="text-sm text-mute">For {v.to||"someone"}{v.campus?` · ${v.campus} campus`:""} · {v.song.artist}</p><p className="text-sm text-mute mt-1 line-clamp-1 italic">“{v.msg}”</p></div>
      <span className="text-mute group-hover:text-wine transition-colors"><Ic n="arrow"/></span>
     </button></li>})}
    </ul>
+   {st.s==="ok"&&items.length>=limit&&limit<50&&<button onClick={()=>setLimit(50)} className="mt-4 px-5 py-2.5 rounded-full border border-line text-sm hover:border-ink transition-colors">Show more</button>}
   </div>
  </div>
  <div className="mt-12 flex flex-wrap gap-3"><button onClick={()=>go("create")} className="bg-ink text-onink rounded-full px-7 py-3.5 font-medium hover:bg-wine transition-colors">Send a song</button><button onClick={()=>go("sent")} className="px-6 py-3.5 rounded-full border border-line hover:border-ink transition-colors">Your sent songs</button><InstallButton className="px-5 py-3.5 rounded-full text-mute hover:text-ink transition-colors"/></div>
@@ -234,7 +242,7 @@ const Create=({d,setD,back})=>{
  const {status,songs,error,retry,query:nq}=useSongSearch(q);
  const loading=status==="loading";
  const set=k=>e=>setD({...d,[k]:e.target.value});
- const pick=useCallback(s=>setD(prev=>({...prev,song:s})),[setD]);
+ const pick=useCallback(s=>{setD(prev=>({...prev,song:s}));if(s.previewUrl)previewPlayer.warm(s.previewUrl)},[setD]);
  const ready=d.song&&d.to.trim()&&d.campus&&d.msg.trim();
  const jump=(id,f)=>{const el=document.getElementById(id);el&&el.scrollIntoView({behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth",block:"start"});if(f)setTimeout(()=>{const x=document.getElementById(f);x&&x.focus({preventScroll:true})},450)};
  const next=!d.song?{t:"Choose a song",id:"sec-song"}:!d.to.trim()?{t:"Add who it’s for",id:"sec-msg",f:"f-to"}:!d.campus?{t:"Pick a campus",id:"sec-msg",f:"campus-boni"}:!d.msg.trim()?{t:"Write a message",id:"sec-msg",f:"f-msg"}:{t:"Upload"};
@@ -244,7 +252,7 @@ const Create=({d,setD,back})=>{
   const input=draftToInput(d),bad=validateDedication(input);
   if(bad){setErr(bad);return}
   setErr("");setSaving(true);
-  try{const sl=await createDedication(input);rememberSent(sl,d);setD({song:null,to:"",from:"",msg:"",campus:""});window.scrollTo(0,0);navigate("/s/"+sl,{state:{fromExplore:true,uploaded:true}})}
+  try{const sl=await createDedication(input);feedCache.clear();rememberSent(sl,d);setD({song:null,to:"",from:"",msg:"",campus:""});window.scrollTo(0,0);navigate("/s/"+sl,{state:{fromExplore:true,uploaded:true}})}
   catch(e){setErr(e.message||"Couldn’t save your song. Try again.");setTimeout(()=>document.getElementById("save-error")?.focus(),50)}
   finally{setSaving(false)}
  };
@@ -258,10 +266,10 @@ const Create=({d,setD,back})=>{
     <section>
      <h2 id="sec-song" className="font-serif font-bold text-2xl scroll-mt-6">1. Choose the song</h2>
      <div className="relative mt-4"><span className="absolute left-0 top-1/2 -translate-y-1/2 text-mute"><Ic n="search"/></span>
-      <input type="search" value={q} onChange={e=>setQ(e.target.value)} placeholder="Search by title, artist or album" aria-label="Search songs" aria-busy={loading} autoComplete="off" className={field+" pl-8 pr-14"}/>
+      <input type="search" value={q} onChange={e=>setQ(e.target.value)} placeholder="Search by title, artist or album" aria-label="Search songs" aria-busy={loading} autoComplete="off" autoCorrect="off" autoCapitalize="none" spellCheck={false} inputMode="search" enterKeyHint="search" onKeyDown={e=>{if(e.key==="Enter")e.currentTarget.blur()}} className={field+" pl-8 pr-14"}/>
       {loading&&<span className="spin absolute right-7 top-1/2 -translate-y-1/2 text-mute" aria-hidden="true"/>}</div>
      <p className="sr-only" role="status">{loading?"Searching…":status==="success"?`${songs.length} songs found`:""}</p>
-     <ul className={`mt-2 max-h-[min(26rem,60svh)] overflow-y-auto scroll divide-y divide-line transition-opacity ${loading&&songs.length?"opacity-60":""}`}>
+     <ul className={`mt-2 max-h-[min(26rem,calc(var(--vvh,100svh)*.55))] overflow-y-auto overscroll-contain scroll divide-y divide-line transition-opacity ${loading&&songs.length?"opacity-60":""}`}>
       {songs.map(s=><SongRow key={songKey(s)} s={s} sel={!!d.song&&songKey(d.song)===songKey(s)} onPick={pick}/>)}
       {status==="idle"&&<li className="py-8 text-mute">{q.trim().length>0&&q.trim().length<MIN_QUERY_LENGTH?`Keep typing — at least ${MIN_QUERY_LENGTH} characters.`:"Search for a song, artist or album to get started."}</li>}
       {loading&&!songs.length&&[0,1,2].map(i=><li key={i} aria-hidden="true" className="flex items-center gap-3 py-3 px-2 animate-pulse"><div className="w-12 h-12 shrink-0 bg-paper"/><div className="flex-1 space-y-2"><div className="h-3 w-2/3 bg-paper"/><div className="h-3 w-1/3 bg-paper"/></div></li>)}
@@ -274,11 +282,11 @@ const Create=({d,setD,back})=>{
      <h2 id="sec-msg" className="font-serif font-bold text-2xl scroll-mt-6">2. Write the message</h2>
      {d.song&&<p className="text-sm text-mute mt-1">Sending <span className="text-ink font-medium">{d.song.title}</span> by {d.song.artist}{d.song.album?` · ${d.song.album}`:""}</p>}
      <div className="grid sm:grid-cols-2 gap-x-8 gap-y-5 mt-4">
-      <label className="block text-sm text-mute">Recipient name<input id="f-to" autoComplete="off" enterKeyHint="next" required value={d.to} onChange={set("to")} placeholder="Who’s it for?" className={field+" text-ink"}/></label>
-      <label className="block text-sm text-mute">Your name (optional)<input autoComplete="nickname" enterKeyHint="next" value={d.from} onChange={set("from")} placeholder="Leave blank to stay anonymous" className={field+" text-ink"}/></label>
+      <label className="block text-sm text-mute">Recipient name<input id="f-to" autoComplete="off" autoCapitalize="words" autoCorrect="off" spellCheck={false} enterKeyHint="next" onKeyDown={e=>{if(e.key==="Enter"){e.preventDefault();document.getElementById("f-from")?.focus()}}} required value={d.to} onChange={set("to")} placeholder="Who’s it for?" className={field+" text-ink"}/></label>
+      <label className="block text-sm text-mute">Your name (optional)<input id="f-from" autoComplete="nickname" autoCapitalize="words" autoCorrect="off" spellCheck={false} enterKeyHint="next" onKeyDown={e=>{if(e.key==="Enter"){e.preventDefault();document.getElementById("f-msg")?.focus()}}} value={d.from} onChange={set("from")} placeholder="Leave blank to stay anonymous" className={field+" text-ink"}/></label>
      </div>
      <fieldset className="mt-6"><legend className="text-sm text-mute">Recipient’s campus</legend><div className="grid grid-cols-2 gap-3 mt-2">{["Boni","Pasig"].map(c=><label key={c} className="cursor-pointer"><input id={"campus-"+c.toLowerCase()} type="radio" name="campus" value={c} checked={d.campus===c} onChange={()=>setD({...d,campus:c})} className="peer sr-only"/><span className="flex items-center justify-center h-12 rounded-full border border-line transition-colors hover:border-ink peer-checked:bg-ink peer-checked:text-onink peer-checked:border-ink peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-wine">{c} campus</span></label>)}</div></fieldset>
-     <label className="block text-sm text-mute mt-6">Message<textarea id="f-msg" required aria-describedby="msg-count" value={d.msg} onChange={set("msg")} maxLength={240} rows={3} placeholder="Say it in a few lines." className={field+" text-ink resize-none"}/></label>
+     <label className="block text-sm text-mute mt-6">Message<textarea id="f-msg" required autoCapitalize="sentences" enterKeyHint="enter" aria-describedby="msg-count" value={d.msg} onChange={set("msg")} maxLength={240} rows={3} placeholder="Say it in a few lines." className={field+" text-ink resize-none"}/></label>
      <p id="msg-count" className={`text-xs text-right ${d.msg.length>=210?"text-wine":"text-mute"}`}>{d.msg.length}/240</p>
      <div className="flex items-center justify-between mt-4"><p className="text-sm text-mute">Quick starters</p><button type="button" onClick={()=>setStarters(pickStarters(starters))} className="text-sm text-mute hover:text-ink underline underline-offset-2 min-h-11 px-1">Shuffle</button></div>
      <div className="flex flex-wrap gap-2">{starters.map(p=><button key={p} type="button" aria-pressed={d.msg===p} onClick={()=>setD({...d,msg:p})} className={`text-sm border rounded-full px-4 py-2.5 text-left transition-colors ${d.msg===p?"border-ink bg-paper":"border-line hover:border-ink"}`}>{p}</button>)}</div>
@@ -292,7 +300,7 @@ const Create=({d,setD,back})=>{
       <div className="relative"><Dedication d={d}/></div>
      </div>
      <button onClick={act} disabled={saving} aria-busy={saving} className="hidden lg:block mt-6 w-full bg-ink text-onink rounded-full py-3.5 font-medium hover:bg-wine transition-colors">{saving?"Uploading…":next.t}</button>
-     <div className="lg:hidden fixed inset-x-0 bottom-0 z-30 bg-canvas/95 backdrop-blur border-t border-line px-4 pt-3 flex items-center gap-3" style={{paddingBottom:"calc(12px + env(safe-area-inset-bottom,0px))",paddingLeft:"max(1rem,env(safe-area-inset-left,0px))",paddingRight:"max(1rem,env(safe-area-inset-right,0px))"}}>{d.song?<Art song={d.song} className="w-11 h-11 shrink-0"/>:<div className="w-11 h-11 shrink-0 bg-paper dots"/>}<div className="min-w-0 flex-1 text-sm"><p className="font-medium truncate">{d.song?d.song.title:"No song yet"}</p><p className="text-mute truncate">{d.song?d.song.artist:"Pick one to start"}</p></div><button onClick={act} disabled={saving} aria-busy={saving} className="shrink-0 bg-ink text-onink rounded-full px-5 h-11 text-sm font-medium">{saving?"Uploading…":next.t}</button></div><div className="lg:hidden h-[calc(5.5rem+env(safe-area-inset-bottom,0px))]"/>
+     <div className="kb-hide lg:hidden fixed inset-x-0 bottom-0 z-30 bg-canvas/95 backdrop-blur border-t border-line px-4 pt-3 flex items-center gap-3" style={{paddingBottom:"calc(12px + env(safe-area-inset-bottom,0px))",paddingLeft:"max(1rem,env(safe-area-inset-left,0px))",paddingRight:"max(1rem,env(safe-area-inset-right,0px))"}}>{d.song?<Art song={d.song} className="w-11 h-11 shrink-0"/>:<div className="w-11 h-11 shrink-0 bg-paper dots"/>}<div className="min-w-0 flex-1 text-sm"><p className="font-medium truncate">{d.song?d.song.title:"No song yet"}</p><p className="text-mute truncate">{d.song?d.song.artist:"Pick one to start"}</p></div><button onClick={act} disabled={saving} aria-busy={saving} className="shrink-0 bg-ink text-onink rounded-full px-5 h-11 text-sm font-medium">{saving?"Uploading…":next.t}</button></div><div className="kb-hide lg:hidden h-[calc(5.5rem+env(safe-area-inset-bottom,0px))]"/>
      {err&&<p id="save-error" role="alert" tabIndex={-1} className="mt-3 text-sm text-wine outline-none">{err}</p>}
      <p className="text-xs text-mute mt-3">Uploaded songs are posted on Explore, so {d.to.trim()||"the recipient"} can find theirs by searching their name.</p>
      {!ready&&<p className="hidden lg:block text-xs text-mute mt-2">Choose a song, add a recipient and write a message to continue.</p>}
@@ -305,12 +313,15 @@ const Create=({d,setD,back})=>{
 /* ---------- Recipient ---------- */
 const Recipient=({d,back,go,startOpen=false,uploaded=false})=>{
  const [open,setOpen]=useState(startOpen);
+ const pu=d.song?.previewUrl;
+ useEffect(()=>{if(pu)previewPlayer.warm(pu)},[pu]);
+ const openIt=()=>{setOpen(true);if(pu)void previewPlayer.play(pu)}; /* the tap is the user gesture that lets audio start */
  return <main className="max-w-6xl mx-auto px-5 sm:px-8 pb-10 min-h-[70svh]">
   <Back back={back}/>
   {!open?<div className="relative fade mt-6 sm:mt-10 lg:grid lg:grid-cols-12 items-center">
    <div className="lg:col-span-6 relative z-10 pt-8">
     <h1 className="font-serif font-bold text-[clamp(2.4rem,10vw,5.8rem)] tracking-tight leading-[0.96] [text-wrap:balance]">Someone sent you a song.</h1>
-    <button onClick={()=>setOpen(true)} className="mt-8 bg-ink text-onink rounded-full px-8 py-4 font-medium hover:bg-wine transition-colors">Open your song</button>
+    <button onClick={openIt} className="mt-8 bg-ink text-onink rounded-full px-8 py-4 font-medium hover:bg-wine transition-colors">Open your song</button>
    </div>
    <div className="lg:col-span-6 relative h-[min(22rem,48svh)] sm:h-[460px]" aria-hidden="true">
     <div className="blob blob-ink w-[70%] h-[80%] right-[4%] top-[8%]"/>
@@ -367,6 +378,7 @@ const Preview=({back,go})=>{const {state,key}=useLocation();if(!state?.d)return 
 const TITLES={home:"SendTheSongRTU",explore:"Explore · SendTheSongRTU",create:"Send a song · SendTheSongRTU",sent:"Your sent songs · SendTheSongRTU",view:"Someone sent you a song"};
 export default function App(){
  const nav=useNavigate(),loc=useLocation();
+ useViewportVars();
  const v=loc.pathname==="/"?"home":loc.pathname.startsWith("/explore")?"explore":loc.pathname.startsWith("/create")?"create":loc.pathname.startsWith("/sent")?"sent":"view";
  const go=x=>{const to=x==="home"?"/":"/"+x;if(to!==loc.pathname)nav(to);window.scrollTo(0,0)};
  const back=()=>{(window.history.state?.idx??0)>0?nav(-1):nav("/");window.scrollTo(0,0)};

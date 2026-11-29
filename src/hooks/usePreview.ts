@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useRef, useSyncExternalStore } from "react";
 import { previewPlayer, type PreviewState } from "../services/music/previewPlayer";
 
 export interface PreviewControls extends PreviewState {
@@ -14,8 +14,17 @@ export interface PreviewControls extends PreviewState {
 export function usePreview(src?: string): PreviewControls {
   const state = useSyncExternalStore(previewPlayer.subscribe, () => previewPlayer.getStateFor(src));
 
-  useEffect(() => () => {
-    if (src && previewPlayer.getState().src === src) previewPlayer.stop();
+  // Stop on real unmount or when this component switches to another URL. The check runs one tick later so
+  // React's dev-mode unmount/remount (and a tap-to-open that starts playback early) doesn't cut the audio.
+  const mountedSrc = useRef<string | null>(null);
+  useEffect(() => {
+    mountedSrc.current = src ?? null;
+    return () => {
+      mountedSrc.current = null;
+      setTimeout(() => {
+        if (src && mountedSrc.current !== src && previewPlayer.getState().src === src) previewPlayer.stop();
+      }, 0);
+    };
   }, [src]);
 
   const toggle = useCallback(() => { if (src) void previewPlayer.toggle(src); }, [src]);
