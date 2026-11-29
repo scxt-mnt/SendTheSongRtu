@@ -124,13 +124,29 @@ export async function getDedication(slug: string): Promise<LoadResult> {
 
 export type FeedResult = { s: "ok"; data: DedicationRow[] } | { s: "error" };
 
-/** Loads the newest public dedications for the Explore page through the `list_recent_dedications` RPC. */
-export async function listRecentDedications(limit = 30): Promise<FeedResult> {
+export interface FeedQuery { limit?: number; search?: string; campus?: Campus | "" }
+
+/**
+ * Loads the newest public dedications for the Explore page through the `list_recent_dedications` RPC.
+ * `search` matches the recipient's name; `campus` narrows to one campus ("" = all).
+ * If the filter migration hasn't been applied yet, falls back to the old RPC and filters in the browser.
+ */
+export async function listRecentDedications(opts: FeedQuery = {}): Promise<FeedResult> {
   if (!supabase) return { s: "error" };
+  const limit = opts.limit ?? 50;
+  const search = (opts.search ?? "").trim().slice(0, LIMITS.name);
+  const campus = opts.campus || null;
   try {
-    const { data, error } = await supabase.rpc("list_recent_dedications", { p_limit: limit });
-    if (error || !Array.isArray(data)) return { s: "error" };
-    return { s: "ok", data: data as DedicationRow[] };
+    const { data, error } = await supabase.rpc("list_recent_dedications", { p_limit: limit, p_search: search || null, p_campus: campus });
+    if (!error && Array.isArray(data)) return { s: "ok", data: data as DedicationRow[] };
+
+    const old = await supabase.rpc("list_recent_dedications", { p_limit: limit });
+    if (old.error || !Array.isArray(old.data)) return { s: "error" };
+    const q = search.toLowerCase();
+    const rows = (old.data as DedicationRow[]).filter(
+      (r) => (!campus || r.campus === campus) && (!q || (r.recipient_name ?? "").toLowerCase().includes(q)),
+    );
+    return { s: "ok", data: rows };
   } catch {
     return { s: "error" };
   }
