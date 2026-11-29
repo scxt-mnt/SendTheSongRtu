@@ -1,0 +1,336 @@
+// @ts-nocheck — UI ported as-is from the HTML prototype; add types gradually. New code in src/lib is fully typed.
+import {useState,useEffect,useCallback,memo} from "react";
+import {Routes,Route,useNavigate,useLocation,useParams,Navigate} from "react-router-dom";
+import {createDedication,getDedication,validateDedication,draftToInput} from "./lib/dedications";
+import {useSongSearch} from "./hooks/useSongSearch";
+import {usePreview} from "./hooks/usePreview";
+import {songKey,providerLabel,MIN_QUERY_LENGTH} from "./services/music";
+
+
+const SONGS0=[
+ {id:1,title:"Late Jeep Home",artist:"Mara Santos",a:"#141414",b:"#e9e9e6"},
+ {id:2,title:"Paper Lanterns",artist:"The Quiet Hours",a:"#7a1f2b",b:"#f3e7e4"},
+ {id:3,title:"Dahan-dahan, Ikaw",artist:"Lio Vergara",a:"#dcdcd8",b:"#141414"},
+ {id:4,title:"Static in Blue",artist:"Noor & the Tides",a:"#2d3a4a",b:"#d9dee4"},
+ {id:5,title:"Ferry at Midnight",artist:"Ines Calderon",a:"#efeee9",b:"#7a1f2b"},
+ {id:6,title:"Second Floor Window",artist:"Pale Cassette",a:"#5c5c5a",b:"#f2f2ef"},
+ {id:7,title:"Sundo",artist:"Rey Alcantara",a:"#f5f5f3",b:"#141414"},
+ {id:8,title:"Soft Opening",artist:"Hana Ibarra",a:"#a8a8a4",b:"#ffffff"},
+ {id:9,title:"Ulan sa Bubong",artist:"Kiko dela Rosa",a:"#3a1218",b:"#e7cfd2"},
+ {id:10,title:"Slow Orbit",artist:"Vesper Club",a:"#141414",b:"#8a8a87"},
+ {id:11,title:"Canteen Love Song",artist:"Mara Santos",a:"#e4e4e0",b:"#7a1f2b"},
+ {id:12,title:"Last Tricycle",artist:"Tala",a:"#faf9f6",b:"#2a2a2a"},
+];
+const SONGS=SONGS0.map(x=>({...x,id:String(x.id),provider:"sample"}));
+const PROMPTS=["I heard this and thought of you.","No reason. You just came to mind.","Thank you for being there this semester.","For the late-night study sessions.","Play this on your way home."];
+const SAMPLES=[
+ {campus:"Boni",to:"Ate Jem",from:"Anonymous",song:SONGS[1],msg:"You carried our whole group project. This one’s for you."},
+ {campus:"Pasig",to:"Paolo",from:"",song:SONGS[4],msg:"Saw you at the library again. This is the song I hum whenever you walk past."},
+ {campus:"Boni",to:"Bea",from:"Migs",song:SONGS[10],msg:"Remember the canteen? Same table, same song. Happy birthday."},
+ {campus:"Pasig",to:"Kuya Renz",from:"Your block",song:SONGS[0],msg:"For every late jeep ride we shared after lab."},
+];
+
+const P={play:"M7 4.5v15l12-7.5z",pause:"M7 4h3.5v16H7zM13.5 4H17v16h-3.5z",search:"M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM21 21l-4.3-4.3",back:"M15 5l-7 7 7 7",check:"M5 12.5l4.5 4.5L19 7.5",copy:"M9 9h10v11H9zM5 15V4h10",arrow:"M5 12h14M13 6l6 6-6 6",plus:"M12 5v14M5 12h14",ext:"M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5",moon:"M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z",sun:"M12 16a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"};
+const Ic=({n,s=18,fill})=><svg width={s} height={s} viewBox="0 0 24 24" fill={fill?"currentColor":"none"} stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={P[n]}/></svg>;
+
+const PAL=[["#141414","#e9e9e6"],["#7a1f2b","#f3e7e4"],["#2d3a4a","#d9dee4"],["#5c5c5a","#f2f2ef"]];
+const hashN=x=>{let h=0;for(const c of String(x))h=(h*31+c.charCodeAt(0))>>>0;return h};
+const Art=({song,className="",rounded="rounded-[3px]"})=>{
+ const [bad,setBad]=useState(false);
+ const src=song.artwork;
+ if(src&&!bad)return <img src={src} alt={`Cover of ${song.title}`} className={`${className} ${rounded} block object-cover`} loading="lazy" decoding="async" onError={()=>setBad(true)}/>;
+ const h=hashN(song.id),k=h%4,[pa,pb]=PAL[(h>>2)%4],a=song.a||pa,b=song.b||pb;
+ return <svg viewBox="0 0 100 100" className={`${className} ${rounded} block`} role="img" aria-label={`Cover of ${song.title}`}>
+  <rect width="100" height="100" fill={a}/>
+  {k===0&&<><circle cx="66" cy="38" r="26" fill={b}/><circle cx="66" cy="38" r="9" fill={a}/></>}
+  {k===1&&<><path d="M0 100V58c20-18 44-18 64 0s26 8 36-4v46z" fill={b}/><circle cx="30" cy="28" r="9" fill={b}/></>}
+  {k===2&&[0,1,2,3,4,5].map(i=><rect key={i} x={10+i*14} y={78-(i%3+1)*18} width="9" height={(i%3+1)*18+12} fill={b}/>)}
+  {k===3&&<><path d="M18 78c0-30 22-52 52-52 0 30-22 52-52 52z" fill={b}/>{[0,1,2].map(i=>[0,1,2].map(j=><circle key={i+"-"+j} cx={20+i*9} cy={22+j*9} r="1.6" fill={b}/>))}</>}
+ </svg>;
+};
+const Eq=({on})=><span className={`eq inline-flex items-end gap-[2px] h-[14px] ${on?"":"off"}`}><i/><i/><i/><i/></span>;
+const fmt=s=>`${Math.floor(s/60)}:${String(Math.floor(s%60)).padStart(2,"0")}`;
+
+/* Real preview player: uses the shared audio engine, so only one preview plays at a time */
+const Player=({song})=>{
+ const p=usePreview(song.previewUrl);
+ if(!song.previewUrl)return <p className="text-sm text-mute">{song.provider==="sample"?"This is a sample dedication, so there’s no audio.":"No preview available for this song."}{song.externalUrl&&<> <a href={song.externalUrl} target="_blank" rel="noopener noreferrer" className="text-ink underline underline-offset-2 hover:text-wine">Listen on {providerLabel(song.provider)}<span className="sr-only"> (opens in a new tab)</span></a></>}</p>;
+ const D=p.duration||30,playing=p.status==="playing",busy=p.status==="loading";
+ return <div className="w-full">
+  <div className="flex items-center gap-4">
+   <button onClick={p.toggle} aria-label={playing||busy?"Pause":"Play"} className="shrink-0 w-12 h-12 rounded-full bg-ink text-onink grid place-items-center hover:bg-wine transition-colors">{busy?<span className="spin" aria-hidden="true"/>:<Ic n={playing?"pause":"play"} s={18} fill/>}</button>
+   <div className="flex-1 min-w-0">
+    <input type="range" min="0" max={D} step="0.1" value={Math.min(p.currentTime,D)} aria-label="Seek" aria-valuetext={`${fmt(p.currentTime)} of ${fmt(D)}`} style={{"--p":(p.currentTime/D*100)+"%"}} onChange={e=>p.seek(+e.target.value)}/>
+    <div className="flex justify-between text-xs text-mute tabular-nums -mt-0.5"><span>{fmt(p.currentTime)}</span><span>{fmt(D)} preview</span></div>
+   </div>
+  </div>
+  {p.status==="error"&&<p role="alert" className="text-sm text-wine mt-2">{p.error} {song.externalUrl&&<a href={song.externalUrl} target="_blank" rel="noopener noreferrer" className="underline underline-offset-2">Listen on {providerLabel(song.provider)}</a>}</p>}
+ </div>;
+};
+
+const Dedication=({d,big})=>{
+ const s=d.song;
+ return <article className={`bg-canvas border border-line ${big?"p-5 sm:p-8":"p-4 sm:p-5"} shadow-[0_30px_50px_-30px_rgba(0,0,0,.25)]`}>
+  <div className={`flex ${big?"flex-col sm:flex-row sm:items-end gap-6":"gap-4 items-end"}`}>
+   {s?<Art song={s} className={big?"w-[min(100%,15rem)] sm:w-56 aspect-square":"w-24 h-24 shrink-0"}/>:<div className={`${big?"w-56 aspect-square":"w-24 h-24"} shrink-0 bg-paper dots opacity-70`}/>}
+   <div className="min-w-0">
+    <p className="text-sm text-mute">For {d.to||"someone"}{d.campus?` · ${d.campus} campus`:""}</p>
+    <h3 className={`font-serif font-bold leading-[1.02] tracking-tight ${big?"text-[clamp(1.9rem,7.5vw,3rem)]":"text-2xl"} mt-1 break-words`}>{s?s.title:"Pick a song"}</h3>
+    <p className="text-mute mt-1 truncate">{s?s.artist:"Your choice shows up here"}</p>
+   </div>
+  </div>
+  <p className={`font-serif italic leading-snug ${big?"text-[clamp(1.35rem,5.2vw,1.9rem)] mt-6 sm:mt-8":"text-lg mt-5"} ${d.msg?"text-ink":"text-mute"} break-words`}>{d.msg?`“${d.msg}”`:"Your message will appear here."}</p>
+  <p className="text-sm text-mute mt-3">{d.from?`— ${d.from}`:"— Someone who was thinking of you"}</p>
+  <div className={`${big?"mt-8 pt-6":"mt-5 pt-4"} border-t border-line`}>{s?<Player key={songKey(s)} song={s}/>:<p className="text-sm text-mute">Player appears once you choose a song.</p>}</div>
+ </article>;
+};
+
+const Wordmark=({go})=><button onClick={()=>go("home")} className="font-serif font-bold text-lg min-[380px]:text-xl sm:text-2xl tracking-tight shrink-0 whitespace-nowrap">SendTheSong<span className="font-sans font-semibold text-[11px] sm:text-xs ml-1 align-super text-wine tracking-wide">RTU</span></button>;
+const Nav=({v,go,dark,toggle})=><header className="relative z-20 max-w-6xl mx-auto px-4 min-[400px]:px-5 sm:px-8 h-16 sm:h-20 flex items-center justify-between gap-2">
+ <Wordmark go={go}/>
+ <nav className="flex items-center gap-2 sm:gap-8 text-sm">
+  <button onClick={()=>go("home")} className={`hidden sm:block ${v==="home"?"text-ink":"text-mute hover:text-ink"}`}>Home</button>
+  <button onClick={()=>go("explore")} className={`px-2 py-2.5 ${v==="explore"?"text-ink":"text-mute hover:text-ink"}`}>Explore</button>
+  <button onClick={()=>go("create")} className={`border border-ink rounded-full px-4 py-2.5 sm:py-2 transition-colors whitespace-nowrap ${v==="create"?"bg-ink text-onink":"hover:bg-ink hover:text-onink"}`} aria-label="Send a song"><span className="min-[400px]:hidden">Send</span><span className="hidden min-[400px]:inline">Send a song</span></button>
+  <button onClick={toggle} aria-label={dark?"Switch to light mode":"Switch to dark mode"} className="w-10 h-10 rounded-full grid place-items-center text-mute hover:text-ink hover:bg-paper transition-colors"><Ic n={dark?"sun":"moon"} s={18}/></button>
+ </nav>
+</header>;
+
+const Back=({back})=><button onClick={back} className="inline-flex items-center gap-1.5 min-h-11 pr-3 text-sm text-mute hover:text-ink"><Ic n="back" s={16}/>Back</button>;
+
+/* ---------- Home ---------- */
+const L=({k=20,c,children})=><div className={`absolute ${c}`} style={{transform:`translate3d(calc(var(--mx,0)*${k}px),calc(var(--my,0)*${k}px),0)`,transition:"transform .5s ease-out"}}>{children}</div>;
+const sh="shadow-[0_28px_40px_-14px_rgba(0,0,0,.45)]";
+const Home=({go})=><main className="relative isolate overflow-hidden bg-canvas" onMouseMove={e=>{const r=e.currentTarget.getBoundingClientRect(),st=e.currentTarget.style;st.setProperty("--mx",((e.clientX-r.left)/r.width-.5).toFixed(3));st.setProperty("--my",((e.clientY-r.top)/r.height-.5).toFixed(3))}}>
+ <div className="absolute inset-y-0 left-1/2 w-full max-w-[1500px] -translate-x-1/2 z-0 pointer-events-none" aria-hidden="true">
+  <L k={-40} c="aspect-square w-[110%] sm:w-[64%] lg:w-[50%] right-[-38%] sm:right-[-12%] lg:right-[-4%] top-[-2%] lg:top-[4%]"><div className="blob blob-soft inset-0" style={{animationDuration:"19s,13s"}}/></L>
+  <L k={60} c="aspect-square w-[88%] sm:w-[52%] lg:w-[33%] right-[-28%] sm:right-[-6%] lg:right-[2%] bottom-[-16%] lg:bottom-[-12%]"><div className="blob blob-ink inset-0"/></L>
+  <L k={25} c="left-[5%] bottom-[13%] w-[40%] h-[8%] lg:left-[47%] lg:top-[8%] lg:bottom-auto lg:w-[15%] lg:h-[24%]"><div className="hatch w-full h-full bob opacity-80" style={{animationDuration:"11s"}}/></L>
+  <L k={-20} c="hidden lg:block w-[17%] h-[22%] right-[5%] top-[6%]"><div className="dots w-full h-full opacity-60"/></L>
+  <L k={35} c="w-[22%] h-[14%] right-[8%] bottom-[24%] lg:right-[22%] lg:bottom-[12%]"><div className="dots-w w-full h-full bob opacity-70" style={{animationDuration:"9s"}}/></L>
+  <L k={70} c="right-[12%] bottom-[14%] sm:right-[16%] lg:right-[17%] lg:bottom-[22%]"><div className="bob" style={{"--r":"-6deg"}}>
+   <Art song={SONGS[1]} className={`w-28 sm:w-36 lg:w-44 aspect-square ${sh}`}/>
+   <span className="inline-block mt-2 bg-canvas rounded-full px-3 py-1 text-xs shadow-[0_8px_16px_-6px_rgba(0,0,0,.3)]">Paper Lanterns</span></div></L>
+  <L k={-55} c="[@media(max-height:520px)]:hidden right-[4%] top-[54%] sm:top-[34%] lg:right-[5%] lg:top-[32%]"><div className="bob" style={{"--r":"6deg",animationDuration:"10s"}}>
+   <Art song={SONGS[2]} className={`w-16 sm:w-20 lg:w-28 aspect-square ${sh}`}/></div></L>
+  <L k={30} c="[@media(max-height:520px)]:hidden left-[5%] bottom-[3%] sm:left-[8%] lg:left-auto lg:right-[36%] lg:bottom-[7%]"><div className="bob bg-canvas border border-line rounded-full pl-1.5 pr-4 py-1.5 flex items-center gap-2.5 shadow-[0_18px_30px_-14px_rgba(0,0,0,.3)]" style={{"--r":"2deg",animationDuration:"8s"}}>
+   <span className="w-8 h-8 rounded-full bg-ink text-onink grid place-items-center"><Ic n="play" s={12} fill/></span>
+   <span className="text-xs leading-tight">Someone sent<br/>you a song</span><span className="text-wine"><Eq on/></span></div></L>
+ </div>
+ <div className="relative z-10 max-w-6xl mx-auto px-5 sm:px-8 min-h-[min(calc(100svh-4rem),46rem)] sm:min-h-[min(calc(100svh-5rem),50rem)] lg:min-h-[min(760px,calc(100svh-5rem))] flex flex-col justify-start lg:justify-center pt-6 pb-10">
+  <h1 className="font-serif font-bold tracking-tight leading-[0.92] text-[clamp(2.6rem,11vw,8rem)] max-w-[12ch] text-ink [text-wrap:balance]">Some songs are meant for someone.</h1>
+  <p className="mt-6 text-lg text-mute max-w-xs">Pick a song. Leave a message. Send it to someone.</p>
+  <div className="mt-8 flex flex-wrap items-center gap-3">
+   <button onClick={()=>go("create")} className="bg-ink text-onink rounded-full px-6 sm:px-7 py-3.5 font-medium hover:bg-wine transition-colors shadow-[0_0_0_4px_rgb(var(--canvas))]">Send a song</button>
+   <button onClick={()=>go("explore")} className="px-6 py-3.5 rounded-full border border-line bg-canvas/80 backdrop-blur hover:border-ink transition-colors">Explore</button>
+  </div>
+ </div>
+</main>;
+
+/* ---------- Explore ---------- */
+const Explore=({go,open,back})=><main className="max-w-6xl mx-auto px-5 sm:px-8 pb-10">
+ <Back back={back}/>
+ <div className="lg:grid lg:grid-cols-12 gap-10 mt-6">
+  <div className="lg:col-span-4 relative min-h-[140px]">
+   <h1 className="font-serif font-bold text-[clamp(2.4rem,9.5vw,3.75rem)] tracking-tight leading-[0.98] [text-wrap:balance]">Sent this week.</h1>
+   <p className="text-mute mt-4 max-w-xs">Sample dedications from the RTU hallways. Tap one to open it.</p>
+   <div className="hidden lg:block blob blob-ink w-40 h-40 !relative mt-14 opacity-95"/>
+  </div>
+  <ul className="lg:col-span-8 mt-8 lg:mt-0 divide-y divide-line border-y border-line">
+   {SAMPLES.map((s,i)=><li key={i}><button onClick={()=>open(s)} className="w-full text-left py-5 flex gap-4 items-center group">
+    <Art song={s.song} className="w-16 h-16 sm:w-20 sm:h-20 shrink-0"/>
+    <div className="min-w-0 flex-1"><p className="font-serif font-bold text-xl sm:text-2xl leading-tight">{s.song.title}</p><p className="text-sm text-mute">For {s.to} · {s.campus} campus · {s.song.artist}</p><p className="text-sm text-mute mt-1 line-clamp-1 italic">“{s.msg}”</p></div>
+    <span className="text-mute group-hover:text-wine transition-colors"><Ic n="arrow"/></span>
+   </button></li>)}
+  </ul>
+ </div>
+ <div className="mt-12"><button onClick={()=>go("create")} className="bg-ink text-onink rounded-full px-7 py-3.5 font-medium hover:bg-wine transition-colors">Send a song</button></div>
+</main>;
+
+/* ---------- Create ---------- */
+const SongRow=memo(({s,sel,onPick})=>{
+ const p=usePreview(s.previewUrl),playing=p.status==="playing",busy=p.status==="loading";
+ return <li onClick={()=>onPick(s)} className={`flex items-center gap-3 py-3 px-2 cursor-pointer transition-colors hover:bg-paper ${sel?"bg-paper shadow-[inset_3px_0_0_rgb(var(--wine))]":""}`}>
+  <Art song={s} className="w-12 h-12 shrink-0"/>
+  <div className="min-w-0 flex-1"><p className="font-medium leading-snug line-clamp-2 break-words">{s.title}</p><p className="text-sm text-mute truncate">{s.artist}{s.album?` · ${s.album}`:""}</p>
+   {!s.previewUrl&&<p className="text-xs text-mute">No preview available</p>}
+   {p.status==="error"&&<p role="alert" className="text-xs text-wine">{p.error}</p>}</div>
+  {playing&&<span className="text-wine hidden sm:block"><Eq on/></span>}
+  {s.previewUrl?<button onClick={e=>{e.stopPropagation();p.toggle()}} aria-label={(playing||busy?"Stop preview of ":"Preview ")+s.title} className={`w-11 h-11 shrink-0 rounded-full border grid place-items-center hover:border-ink ${playing?"border-wine text-wine":"border-line"}`}>{busy?<span className="spin" aria-hidden="true"/>:<Ic n={playing?"pause":"play"} s={14} fill/>}</button>
+   :s.externalUrl?<a href={s.externalUrl} target="_blank" rel="noopener noreferrer" onClick={e=>e.stopPropagation()} title={`Listen on ${providerLabel(s.provider)}`} aria-label={`No preview. Listen to ${s.title} on ${providerLabel(s.provider)} (opens in a new tab)`} className="w-11 h-11 shrink-0 rounded-full border border-dashed border-line grid place-items-center text-mute hover:text-ink hover:border-ink"><Ic n="ext" s={14}/></a>
+   :<span className="w-11 h-11 shrink-0" aria-hidden="true"/>}
+  <button onClick={e=>{e.stopPropagation();onPick(s)}} aria-pressed={sel} aria-label={(sel?"Selected: ":"Select ")+s.title} className={`h-11 w-11 sm:w-auto sm:px-4 shrink-0 grid place-items-center rounded-full text-sm border transition-colors ${sel?"bg-ink text-onink border-ink":"border-line hover:border-ink"}`}><span className="sm:hidden"><Ic n={sel?"check":"plus"} s={18}/></span><span className="hidden sm:inline">{sel?"Selected":"Select"}</span></button>
+ </li>});
+
+const Create=({d,setD,back,open})=>{
+ const [q,setQ]=useState("");const navigate=useNavigate();const [slug,setSlug]=useState("");const [saving,setSaving]=useState(false);const [err,setErr]=useState("");const link=slug?`${location.origin}/s/${slug}`:null;const [copied,setCopied]=useState(false);
+ const {status,songs,error,retry,query:nq}=useSongSearch(q);
+ const loading=status==="loading";
+ const set=k=>e=>setD({...d,[k]:e.target.value});
+ const pick=useCallback(s=>setD(prev=>({...prev,song:s})),[setD]);
+ const ready=d.song&&d.to.trim()&&d.campus&&d.msg.trim();
+ const jump=(id,f)=>{const el=document.getElementById(id);el&&el.scrollIntoView({behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth",block:"start"});if(f)setTimeout(()=>{const x=document.getElementById(f);x&&x.focus({preventScroll:true})},450)};
+ const next=!d.song?{t:"Choose a song",id:"sec-song"}:!d.to.trim()?{t:"Add who it’s for",id:"sec-msg",f:"f-to"}:!d.campus?{t:"Pick a campus",id:"sec-msg",f:"campus-boni"}:!d.msg.trim()?{t:"Write a message",id:"sec-msg",f:"f-msg"}:{t:"Create link"};
+ const act=()=>next.id?jump(next.id,next.f):make();
+ const make=async()=>{
+  if(saving)return;
+  const input=draftToInput(d),bad=validateDedication(input);
+  if(bad){setErr(bad);return}
+  setErr("");setSaving(true);
+  try{setSlug(await createDedication(input));window.scrollTo(0,0)}
+  catch(e){setErr(e.message||"Couldn’t save your song. Try again.");setTimeout(()=>document.getElementById("save-error")?.focus(),50)}
+  finally{setSaving(false)}
+ };
+ const copy=async()=>{
+  try{await navigator.clipboard.writeText(link)}
+  catch(e){const t=document.createElement("textarea");t.value=link;t.setAttribute("readonly","");t.style.cssText="position:fixed;opacity:0";document.body.appendChild(t);t.select();try{document.execCommand("copy")}catch(_){}t.remove()}
+  setCopied(true);setTimeout(()=>setCopied(false),1800)
+ };
+ const field="w-full bg-transparent border-b border-ink/25 focus:border-ink py-2.5 text-lg outline-none placeholder:text-mute/60 transition-colors";
+ if(link)return <main className="max-w-3xl mx-auto px-5 sm:px-8 pb-10 fade">
+  <Back back={()=>setSlug("")}/>
+  <h1 className="font-serif font-bold text-[clamp(2.4rem,9.5vw,3.75rem)] tracking-tight leading-[0.98] [text-wrap:balance] mt-6">Your song is ready to send.</h1>
+  <p className="text-mute mt-4">Share this link with {d.to}.</p>
+  <div className="mt-8 flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-3 border border-ink rounded-3xl sm:rounded-full p-1.5 sm:pl-5"><span className="flex-1 min-w-0 px-3 pt-2 sm:p-0 break-all sm:truncate">{link}</span>
+   <button onClick={copy} className="bg-ink text-onink rounded-full px-5 h-11 justify-center text-sm inline-flex items-center gap-2 hover:bg-wine transition-colors"><Ic n={copied?"check":"copy"} s={15}/>{copied?"Copied":"Copy link"}</button><span className="sr-only" role="status">{copied?"Link copied":""}</span></div>
+  <div className="mt-6 flex flex-wrap gap-3"><button onClick={()=>navigate("/s/"+slug)} className="px-6 py-3 rounded-full border border-line hover:border-ink transition-colors">See what {d.to} will see</button>
+   <button onClick={()=>{setD({song:null,to:"",from:"",msg:"",campus:""});setSlug("")}} className="px-6 py-3 text-mute hover:text-ink">Send another</button></div>
+ </main>;
+ return <main className="max-w-6xl mx-auto px-5 sm:px-8 pb-10">
+  <Back back={back}/>
+  <h1 className="font-serif font-bold text-[clamp(2.4rem,9.5vw,3.75rem)] tracking-tight leading-[0.98] [text-wrap:balance] mt-6">Send a song.</h1>
+  <ol className="flex items-center gap-2 mt-6 text-sm w-full sm:max-w-md">{[["Song",!!d.song],["Message",!!(d.to.trim()&&d.msg.trim())],["Share",false]].map(([n,ok],i)=><li key={n} className={`flex items-center gap-2 ${i<2?"flex-1":""}`}><span className={`w-5 h-5 rounded-full grid place-items-center text-[11px] border transition-colors ${ok?"bg-ink text-onink border-ink":"border-line text-mute"}`}>{ok?<Ic n="check" s={12}/>:i+1}</span><span className={ok?"text-ink":"text-mute"}>{n}</span>{i<2&&<span className="flex-1 min-w-2 h-px bg-line"/>}</li>)}</ol>
+  <div className="lg:grid lg:grid-cols-12 gap-12 mt-10">
+   <div className="lg:col-span-7 min-w-0 max-w-2xl lg:max-w-none">
+    <section>
+     <h2 id="sec-song" className="font-serif font-bold text-2xl scroll-mt-6">1. Choose the song</h2>
+     <div className="relative mt-4"><span className="absolute left-0 top-1/2 -translate-y-1/2 text-mute"><Ic n="search"/></span>
+      <input type="search" value={q} onChange={e=>setQ(e.target.value)} placeholder="Search by title, artist or album" aria-label="Search songs" aria-busy={loading} autoComplete="off" className={field+" pl-8 pr-14"}/>
+      {loading&&<span className="spin absolute right-7 top-1/2 -translate-y-1/2 text-mute" aria-hidden="true"/>}</div>
+     <p className="sr-only" role="status">{loading?"Searching…":status==="success"?`${songs.length} songs found`:""}</p>
+     <ul className={`mt-2 max-h-[min(26rem,60svh)] overflow-y-auto scroll divide-y divide-line transition-opacity ${loading&&songs.length?"opacity-60":""}`}>
+      {songs.map(s=><SongRow key={songKey(s)} s={s} sel={!!d.song&&songKey(d.song)===songKey(s)} onPick={pick}/>)}
+      {status==="idle"&&<li className="py-8 text-mute">{q.trim().length>0&&q.trim().length<MIN_QUERY_LENGTH?`Keep typing — at least ${MIN_QUERY_LENGTH} characters.`:"Search for a song, artist or album to get started."}</li>}
+      {loading&&!songs.length&&[0,1,2].map(i=><li key={i} aria-hidden="true" className="flex items-center gap-3 py-3 px-2 animate-pulse"><div className="w-12 h-12 shrink-0 bg-paper"/><div className="flex-1 space-y-2"><div className="h-3 w-2/3 bg-paper"/><div className="h-3 w-1/3 bg-paper"/></div></li>)}
+      {status==="success"&&!songs.length&&<li className="py-8 text-mute">No songs match “{nq}”. Try a different title, artist or album.</li>}
+      {status==="error"&&<li className="py-8"><p role="alert" className="text-mute">{error}</p><button onClick={retry} className="mt-3 px-5 py-2.5 rounded-full border border-line text-sm hover:border-ink transition-colors">Try again</button></li>}
+     </ul>
+     <p className="text-xs text-mute mt-2">Song info and 30-second previews from iTunes.</p>
+    </section>
+    <section className="mt-12">
+     <h2 id="sec-msg" className="font-serif font-bold text-2xl scroll-mt-6">2. Write the message</h2>
+     {d.song&&<p className="text-sm text-mute mt-1">Sending <span className="text-ink font-medium">{d.song.title}</span> by {d.song.artist}{d.song.album?` · ${d.song.album}`:""}</p>}
+     <div className="grid sm:grid-cols-2 gap-x-8 gap-y-5 mt-4">
+      <label className="block text-sm text-mute">Recipient name<input id="f-to" autoComplete="off" enterKeyHint="next" required value={d.to} onChange={set("to")} placeholder="Who’s it for?" className={field+" text-ink"}/></label>
+      <label className="block text-sm text-mute">Your name (optional)<input autoComplete="nickname" enterKeyHint="next" value={d.from} onChange={set("from")} placeholder="Leave blank to stay anonymous" className={field+" text-ink"}/></label>
+     </div>
+     <fieldset className="mt-6"><legend className="text-sm text-mute">Recipient’s campus</legend><div className="grid grid-cols-2 gap-3 mt-2">{["Boni","Pasig"].map(c=><label key={c} className="cursor-pointer"><input id={"campus-"+c.toLowerCase()} type="radio" name="campus" value={c} checked={d.campus===c} onChange={()=>setD({...d,campus:c})} className="peer sr-only"/><span className="flex items-center justify-center h-12 rounded-full border border-line transition-colors hover:border-ink peer-checked:bg-ink peer-checked:text-onink peer-checked:border-ink peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-wine">{c} campus</span></label>)}</div></fieldset>
+     <label className="block text-sm text-mute mt-6">Message<textarea id="f-msg" required aria-describedby="msg-count" value={d.msg} onChange={set("msg")} maxLength={240} rows={3} placeholder="Say it in a few lines." className={field+" text-ink resize-none"}/></label>
+     <p id="msg-count" className={`text-xs text-right ${d.msg.length>=210?"text-wine":"text-mute"}`}>{d.msg.length}/240</p>
+     <p className="text-sm text-mute mt-4">Quick starters</p>
+     <div className="flex flex-wrap gap-2 mt-2">{PROMPTS.map(p=><button key={p} type="button" aria-pressed={d.msg===p} onClick={()=>setD({...d,msg:p})} className={`text-sm border rounded-full px-4 py-2.5 text-left transition-colors ${d.msg===p?"border-ink bg-paper":"border-line hover:border-ink"}`}>{p}</button>)}</div>
+    </section>
+   </div>
+   <aside className="lg:col-span-5 min-w-0 max-w-2xl lg:max-w-none mt-12 lg:mt-0">
+    <div className="lg:sticky lg:top-6">
+     <h2 className="font-serif font-bold text-2xl mb-4">3. Preview</h2>
+     <div className="relative">
+      <div className="blob blob-soft w-40 h-40 -right-2 -top-6 -z-0 opacity-90"/>
+      <div className="relative"><Dedication d={d}/></div>
+     </div>
+     <button onClick={act} disabled={saving} aria-busy={saving} className="hidden lg:block mt-6 w-full bg-ink text-onink rounded-full py-3.5 font-medium hover:bg-wine transition-colors">{saving?"Saving…":next.t}</button>
+     <div className="lg:hidden fixed inset-x-0 bottom-0 z-30 bg-canvas/95 backdrop-blur border-t border-line px-4 pt-3 flex items-center gap-3" style={{paddingBottom:"calc(12px + env(safe-area-inset-bottom,0px))",paddingLeft:"max(1rem,env(safe-area-inset-left,0px))",paddingRight:"max(1rem,env(safe-area-inset-right,0px))"}}>{d.song?<Art song={d.song} className="w-11 h-11 shrink-0"/>:<div className="w-11 h-11 shrink-0 bg-paper dots"/>}<div className="min-w-0 flex-1 text-sm"><p className="font-medium truncate">{d.song?d.song.title:"No song yet"}</p><p className="text-mute truncate">{d.song?d.song.artist:"Pick one to start"}</p></div><button onClick={act} disabled={saving} aria-busy={saving} className="shrink-0 bg-ink text-onink rounded-full px-5 h-11 text-sm font-medium">{saving?"Saving…":next.t}</button></div><div className="lg:hidden h-[calc(5.5rem+env(safe-area-inset-bottom,0px))]"/>
+     {err&&<p id="save-error" role="alert" tabIndex={-1} className="mt-3 text-sm text-wine outline-none">{err}</p>}
+     {!ready&&<p className="hidden lg:block text-xs text-mute mt-2">Choose a song, add a recipient and write a message to continue.</p>}
+    </div>
+   </aside>
+  </div>
+ </main>;
+};
+
+/* ---------- Recipient ---------- */
+const Recipient=({d,back,go})=>{
+ const [open,setOpen]=useState(false);
+ return <main className="max-w-6xl mx-auto px-5 sm:px-8 pb-10 min-h-[70svh]">
+  <Back back={back}/>
+  {!open?<div className="relative fade mt-6 sm:mt-10 lg:grid lg:grid-cols-12 items-center">
+   <div className="lg:col-span-6 relative z-10 pt-8">
+    <h1 className="font-serif font-bold text-[clamp(2.4rem,10vw,5.8rem)] tracking-tight leading-[0.96] [text-wrap:balance]">Someone sent you a song.</h1>
+    <button onClick={()=>setOpen(true)} className="mt-8 bg-ink text-onink rounded-full px-8 py-4 font-medium hover:bg-wine transition-colors">Open your song</button>
+   </div>
+   <div className="lg:col-span-6 relative h-[min(22rem,48svh)] sm:h-[460px]" aria-hidden="true">
+    <div className="blob blob-ink w-[70%] h-[80%] right-[4%] top-[8%]"/>
+    <div className="dots-w absolute right-[48%] top-[20%] w-[24%] h-[22%] opacity-70 bob"/>
+    <div className="blob blob-soft w-[34%] h-[34%] left-[6%] bottom-[2%]" style={{animationDuration:"13s,8s"}}/>
+   </div>
+  </div>:<div className="rise mt-6 lg:grid lg:grid-cols-12 gap-10">
+   <div className="lg:col-span-8 lg:col-start-3 relative">
+    <div className="blob blob-ink w-32 h-32 -left-10 -top-8 hidden sm:block" style={{animationDuration:"14s,9s"}}/>
+    <div className="relative"><Dedication d={d} big/></div>
+    <div className="relative mt-6 flex flex-wrap items-center gap-3"><button onClick={()=>go("create")} className="bg-ink text-onink rounded-full px-6 py-3 font-medium hover:bg-wine transition-colors">Send a song back</button><button onClick={()=>setOpen(false)} className="px-5 py-3 text-mute hover:text-ink">Close</button></div>
+   </div>
+  </div>}
+ </main>;
+};
+
+
+/* ---------- Backend-driven views ---------- */
+const StateScreen=({title,text,actions,extra})=><main className="relative max-w-6xl mx-auto px-5 sm:px-8 pb-10 min-h-[60svh] overflow-x-clip fade">
+ <div className="relative z-10 pt-10 lg:pt-16 max-w-2xl">
+  {extra}
+  <h1 className="font-serif font-bold text-[clamp(2.4rem,9vw,4.5rem)] tracking-tight leading-[0.98] [text-wrap:balance]">{title}</h1>
+  <p className="text-mute mt-4 max-w-md">{text}</p>
+  {actions&&<div className="mt-8 flex flex-wrap gap-3">{actions}</div>}
+ </div>
+ <div aria-hidden="true" className="blob blob-soft w-48 h-48 sm:w-72 sm:h-72 right-2 bottom-6"/>
+</main>;
+const Btn=({onClick,children,solid})=><button onClick={onClick} className={solid?"bg-ink text-onink rounded-full px-6 py-3 font-medium hover:bg-wine transition-colors":"px-5 py-3 rounded-full border border-line hover:border-ink transition-colors"}>{children}</button>;
+
+const rowToView=r=>{
+ const local=SONGS.find(x=>x.title===r.song_title&&x.artist===r.artist_name),id=r.song_track_id||String(hashN(r.song_title+r.artist_name));
+ return {to:r.recipient_name||"",from:r.sender_name||"",msg:r.message||"",campus:r.campus||"",
+  song:{a:local?.a,b:local?.b,id,provider:r.song_provider||"",title:r.song_title,artist:r.artist_name,album:r.album_name||undefined,artwork:r.album_art_url||undefined,previewUrl:r.preview_url||undefined,externalUrl:r.song_url||undefined}};
+};
+
+const SharedRecipient=({go,back})=>{
+ const {slug}=useParams();
+ const [st,setSt]=useState({s:"loading"});const [tick,setTick]=useState(0);
+ useEffect(()=>{let live=true;setSt({s:"loading"});getDedication(slug||"").then(r=>{if(live)setSt(r)});return()=>{live=false}},[slug,tick]);
+ const home=<Btn solid onClick={()=>go("create")}>Send a song</Btn>;
+ if(st.s==="loading")return <StateScreen title="Opening your song…" text="Hang on, this only takes a moment." extra={<span role="status" aria-label="Loading" className="text-wine inline-block mb-5"><Eq on/></span>}/>;
+ if(st.s==="ok")return <Recipient d={rowToView(st.data)} back={back} go={go} key={slug}/>;
+ if(st.s==="expired")return <StateScreen title="This song has expired." text="Dedications stay open for a while, then close. Ask the sender to send it again." actions={home}/>;
+ if(st.s==="inactive")return <StateScreen title="This song is no longer available." text="The sender turned this link off." actions={home}/>;
+ if(st.s==="error")return <StateScreen title="We couldn’t reach your song." text="Check your connection and try again." actions={<><Btn solid onClick={()=>setTick(t=>t+1)}>Try again</Btn><Btn onClick={()=>go("home")}>Go home</Btn></>}/>;
+ return <StateScreen title="This link doesn’t lead anywhere." text="Check the link for typos, or ask the sender to send it again." actions={home}/>;
+};
+const Preview=({back,go})=>{const {state,key}=useLocation();if(!state?.d)return <Navigate to="/create" replace/>;return <Recipient d={state.d} back={back} go={go} key={key}/>};
+
+/* ---------- App shell (router) ---------- */
+const TITLES={home:"SendTheSongRTU",explore:"Explore · SendTheSongRTU",create:"Send a song · SendTheSongRTU",view:"Someone sent you a song"};
+export default function App(){
+ const nav=useNavigate(),loc=useLocation();
+ const v=loc.pathname==="/"?"home":loc.pathname.startsWith("/explore")?"explore":loc.pathname.startsWith("/create")?"create":"view";
+ const go=x=>{const to=x==="home"?"/":"/"+x;if(to!==loc.pathname)nav(to);window.scrollTo(0,0)};
+ const back=()=>{(window.history.state?.idx??0)>0?nav(-1):nav("/");window.scrollTo(0,0)};
+ const open=x=>{nav("/preview",{state:{d:x}});window.scrollTo(0,0)};
+ const [d,setD]=useState(()=>{const e={song:null,to:"",from:"",msg:"",campus:""};try{const r={...e,...JSON.parse(localStorage.getItem("sts-draft")||"{}")},sg=r.song;if(!(sg&&sg.provider&&sg.provider!=="sample"&&sg.title&&sg.artist&&sg.id))r.song=null;return r}catch(x){return e}});
+ const [dark,setDark]=useState(()=>document.documentElement.classList.contains("dark"));
+ const toggle=()=>{const n=!dark;setDark(n);document.documentElement.classList.toggle("dark",n);try{localStorage.setItem("sts-theme",n?"dark":"light")}catch(e){}};
+ useEffect(()=>{try{localStorage.setItem("sts-draft",JSON.stringify(d))}catch(e){}},[d]);
+ useEffect(()=>{document.title=TITLES[v];document.getElementById("main")?.focus({preventScroll:true})},[loc.pathname,v]);
+ return <div className="min-h-[100svh] font-sans">
+  <a href="#main" onClick={e=>{e.preventDefault();document.getElementById("main")?.focus()}} className="sr-only focus:not-sr-only focus:absolute focus:z-50 focus:m-3 focus:bg-ink focus:text-onink focus:px-4 focus:py-2 focus:rounded-full">Skip to content</a>
+  <Nav v={v} go={go} dark={dark} toggle={toggle}/>
+  <div id="main" tabIndex={-1} className="outline-none">
+   <Routes>
+    <Route path="/" element={<Home go={go}/>}/>
+    <Route path="/explore" element={<Explore go={go} open={open} back={back}/>}/>
+    <Route path="/create" element={<Create d={d} setD={setD} back={back} open={open}/>}/>
+    <Route path="/preview" element={<Preview back={back} go={go}/>}/>
+    <Route path="/s/:slug" element={<SharedRecipient go={go} back={back}/>}/>
+    <Route path="*" element={<StateScreen title="Page not found." text="That page doesn’t exist." actions={<Btn solid onClick={()=>go("home")}>Go home</Btn>}/>}/>
+   </Routes>
+  </div>
+ </div>;
+}

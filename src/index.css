@@ -1,0 +1,45 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root{--canvas:255 255 255;--ink:20 20 20;--onink:255 255 255;--mute:107 107 107;--paper:245 245 243;--line:228 228 224;--wine:122 31 43;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);padding-left:env(safe-area-inset-left,0px);padding-right:env(safe-area-inset-right,0px)}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{background:rgb(var(--canvas));color:rgb(var(--ink));transition:background-color .3s,color .3s;-webkit-font-smoothing:antialiased}
+*{-webkit-tap-highlight-color:transparent}
+.blob{position:absolute;animation:morph 15s ease-in-out infinite,float 10s ease-in-out infinite}
+.blob-ink{background:radial-gradient(120% 120% at 30% 20%,#2a2a2a 0%,rgb(var(--ink)) 55%,#0a0a0a 100%);box-shadow:0 40px 60px -20px rgba(0,0,0,.35),inset 0 2px 0 rgba(255,255,255,.08)}
+.blob-soft{background:radial-gradient(100% 100% at 30% 20%,#f6f6f4,#e9e9e6);box-shadow:0 30px 50px -25px rgba(0,0,0,.15)}
+@keyframes morph{0%,100%{border-radius:58% 42% 55% 45%/52% 38% 62% 48%}33%{border-radius:42% 58% 40% 60%/58% 50% 50% 42%}66%{border-radius:52% 48% 62% 38%/40% 60% 40% 60%}}
+@keyframes float{0%,100%{transform:translate3d(0,0,0) rotate(0)}50%{transform:translate3d(8px,-20px,0) rotate(5deg)}}
+@keyframes bob{0%,100%{transform:translateY(0) rotate(var(--r,0deg))}50%{transform:translateY(-12px) rotate(calc(var(--r,0deg) + 2deg))}}
+.bob{animation:bob 7s ease-in-out infinite}
+@keyframes eq{0%,100%{transform:scaleY(.25)}50%{transform:scaleY(1)}}
+.eq i{display:block;width:3px;height:14px;background:currentColor;transform-origin:bottom;animation:eq 1s ease-in-out infinite}
+.eq i:nth-child(2){animation-delay:.2s}.eq i:nth-child(3){animation-delay:.45s}.eq i:nth-child(4){animation-delay:.1s}
+.eq.off i{animation:none;transform:scaleY(.3)}
+@keyframes rise{from{opacity:0;transform:translateY(18px) scale(.97)}to{opacity:1;transform:none}}
+.rise{animation:rise .7s cubic-bezier(.2,.8,.2,1) both}
+@keyframes fade{from{opacity:0}to{opacity:1}}
+.fade{animation:fade .35s ease both}
+.dots{background-image:radial-gradient(circle,rgb(var(--mute)/.7) 1px,transparent 1.4px);background-size:12px 12px}
+.dots-w{background-image:radial-gradient(circle,#fff 1.2px,transparent 1.6px);background-size:11px 11px}
+.hatch{background-image:repeating-linear-gradient(120deg,rgb(var(--mute)/.4) 0 1.5px,transparent 1.5px 10px)}
+input[type=range]{-webkit-appearance:none;appearance:none;background:transparent;height:32px;width:100%;cursor:pointer}
+input[type=range]::-webkit-slider-runnable-track{height:3px;background:linear-gradient(to right,rgb(var(--ink)) var(--p,0%),rgb(var(--line)) var(--p,0%))}
+input[type=range]::-moz-range-track{height:3px;background:rgb(var(--line))}
+input[type=range]::-moz-range-progress{height:3px;background:rgb(var(--ink))}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:18px;height:18px;border-radius:50%;background:rgb(var(--ink));margin-top:-7.5px;border:0}
+input[type=range]::-moz-range-thumb{width:18px;height:18px;border-radius:50%;background:rgb(var(--ink));border:0}
+button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px solid rgb(var(--wine));outline-offset:2px}
+.scroll::-webkit-scrollbar{width:6px}.scroll::-webkit-scrollbar-thumb{background:rgb(var(--line));border-radius:3px}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+:root.dark{--canvas:11 11 13;--ink:244 244 242;--onink:11 11 13;--mute:156 156 164;--paper:22 22 26;--line:46 46 54;--wine:226 110 126;color-scheme:dark}
+.dark .blob-ink{background:radial-gradient(120% 120% at 30% 20%,#b23a49 0%,#6a1a26 50%,#2a0a10 100%);box-shadow:0 40px 90px -20px rgba(178,58,73,.45),inset 0 2px 0 rgba(255,255,255,.14)}
+.dark .blob-soft{background:radial-gradient(100% 100% at 30% 20%,#222228,#16161a);box-shadow:0 30px 50px -25px rgba(0,0,0,.6)}
+svg[role=img]{outline:1px solid rgb(var(--line));outline-offset:-1px}
+
+@keyframes spin{to{transform:rotate(360deg)}}
+.spin{display:inline-block;width:16px;height:16px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;animation:spin .7s linear infinite}
+
+button:disabled{opacity:.6;cursor:wait}

@@ -1,0 +1,32 @@
+# SendTheSongRTU
+
+React + Vite + TypeScript + Tailwind, backed by Supabase (Postgres + one Edge Function).
+
+## Setup
+1. `npm install`
+2. Create a Supabase project, then `cp .env.example .env` and fill in the project URL and **anon** key (Project Settings → API).
+3. Apply the schema: `npx supabase link --project-ref <ref>` then `npx supabase db push`.
+4. Deploy creation (redeploy after Phase 2 changes): `npx supabase functions deploy create-dedication`
+5. Lock CORS to your site: `npx supabase secrets set ALLOWED_ORIGIN=https://your-domain.com` (skip for local dev).
+6. `npm run dev`
+
+`/s/:slug` links need an SPA fallback on your host. `public/_redirects` (Netlify/Cloudflare) and `vercel.json` are included.
+
+## How it works
+- **Create:** the browser calls the `create-dedication` Edge Function. It validates every field, generates a random 10-character slug, and inserts using the service-role key (server side only). Dedications expire after 365 days (`EXPIRY_DAYS`).
+- **Open:** the browser calls the `get_dedication(slug)` database function, which returns one row (or `not_found` / `expired` / `inactive`).
+- **Security:** row level security is on and `anon` / `authenticated` have no table privileges, so nobody can list, update or delete rows from the browser.
+
+## Phase 2: real music search
+Search uses the iTunes Search API (`entity=song`, `media=music`, `country=PH`, `limit=25`). No API key.
+
+- `src/services/music/` holds everything provider-specific: `itunes.ts` (request), `music.mapper.ts` (raw result to `Song`), `music.service.ts` (cache, de-duplication, cancellation), `music.types.ts` (`Song`, `MusicProvider`), `previewPlayer.ts` (one shared audio element).
+- `src/hooks/useSongSearch.ts` (debounced search state) and `src/hooks/usePreview.ts` (playback state for one preview URL) are the only bridge to React.
+- To add a provider (e.g. Jamendo): implement `MusicProvider` returning `Song[]` and register it in `music.service.ts`. The UI does not change.
+- **Migration:** run `npx supabase db push` to apply `20260201000000_add_song_provider.sql` (adds `song_provider` and `song_track_id`, and returns them from `get_dedication`), then redeploy the `create-dedication` function.
+- **Tests:** `npm test` runs the service tests (mapper, URL building, cache, cancellation, error handling) with a mocked `fetch`.
+
+Audio is streamed straight from Apple's preview URL when the user presses play. Nothing is downloaded or stored; only URLs are saved.
+
+## Not yet built
+Rate limiting or CAPTCHA on creation (add Cloudflare Turnstile or a per-IP limit before a public launch), a way for senders to deactivate a link.
