@@ -30,5 +30,8 @@ Search uses the iTunes Search API (`entity=song`, `media=music`, `country=PH`, `
 
 Audio is streamed straight from Apple's preview URL when the user presses play. Nothing is downloaded or stored; only URLs are saved.
 
+## Install as an app (PWA)
+`public/manifest.webmanifest`, `public/sw.js` and the icons (`icon-192.png`, `icon-512.png`, `icon-maskable-512.png`, `apple-touch-icon.png`) make the site installable. An **Install app** button appears on Home and Explore: Chrome, Edge and Android show the browser's install dialog, and iPhone/iPad show the Add to Home Screen steps. It hides itself once the app is installed. The service worker is registered only in production builds (`npm run build`), so test install on the deployed site over HTTPS, not in `npm run dev`. It caches only the app shell; Supabase, iTunes and audio always use the network.
+
 ## Not yet built
 Rate limiting or CAPTCHA on creation (add Cloudflare Turnstile or a per-IP limit before a public launch), a way for senders to deactivate a link.

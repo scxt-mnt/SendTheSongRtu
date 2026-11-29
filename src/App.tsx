@@ -4,6 +4,7 @@ import {Routes,Route,useNavigate,useLocation,useParams,Navigate} from "react-rou
 import {createDedication,getDedication,listRecentDedications,validateDedication,draftToInput} from "./lib/dedications";
 import {useSongSearch} from "./hooks/useSongSearch";
 import {usePreview} from "./hooks/usePreview";
+import {useInstall} from "./hooks/useInstall";
 import {songKey,providerLabel,MIN_QUERY_LENGTH} from "./services/music";
 
 
@@ -25,7 +26,7 @@ const SONGS=SONGS0.map(x=>({...x,id:String(x.id),provider:"sample"}));
 const POOL=["I heard this and thought of you.", "No reason. You just came to mind.", "Thank you for being there this semester.", "For the late-night study sessions.", "Play this on your way home.", "This song reminds me of our last group project. Thanks for carrying us.", "Sana maging okay ang araw mo. Pakinggan mo 'to.", "You make hallway walks feel shorter.", "Happy birthday! Turn this up loud today.", "This one's for the person who always saves me a seat.", "Good luck on your exams. You've got this.", "Just a reminder that you're doing better than you think.", "I can't say it out loud, so here's a song instead.", "Thank you for explaining the lesson three times without sighing.", "For the friend who never lets me skip lunch.", "Para sa'yo 'to, kahit hindi mo alam kung sino ako.", "Play this when the deadline feels too close.", "Every time this plays, I think of our canteen table.", "You make this campus feel a little more like home.", "Congrats! Hard work really does pay off.", "I owe you a coffee and this song.", "For the one who laughs at my jokes even when they're bad.", "Miss na kita. Pakinggan mo 'to pag may time ka.", "Thank you for staying until the lab was finished.", "This is the song I hum when you walk past.", "Take a break. Listen to this. Then go back to studying.", "You deserve a good song today.", "Para sa kaibigang laging may extra pamasahe at tawa.", "Thinking of you during finals week. Hang in there.", "Thanks for always replying to my random messages.", "I hope this song finds you on a good day.", "For the best seatmate in every class.", "Happy anniversary! Still choosing you.", "This was playing the day I decided to say thank you.", "Sorry for the late reply. Here's a song to make up for it.", "You're the reason Monday mornings are okay.", "Para sa lahat ng sabay nating biyahe pauwi.", "Just wanted to make your day a bit softer.", "Thank you for being kind when I really needed it.", "Proud of you. Truly.", "For the one who made orientation week less scary.", "Lagi kitang naaalala pag naririnig ko 'to.", "You're a great leader, and an even better friend.", "This one's for the late jeep rides we survived together.", "If you're reading this, someone is rooting for you.", "Happy graduation! We made it.", "You sing off-key and I love it. This one's better.", "Sending you good vibes and a better playlist.", "I wanted you to have a song that sounds like how I feel.", "Thank you for the notes you shared. Lifesaver.", "For the person who makes the library feel less lonely.", "Bawal malungkot ngayon. Play mo na.", "This song is my way of saying sorry.", "Cheering for you today and every day.", "You always know what to say. Here's my turn.", "Sana mapangiti ka nito, kahit saglit lang.", "For the teammate who never gives up.", "Thinking of our first day here. Look how far we've come.", "You've been on my mind all week.", "Play this when you need a reminder that you matter.", "Thank you for being the calm in my chaos.", "A song, a smile, and a big thank you.", "This one's for you, and only you.", "Happy Valentine's. I hope this makes you smile.", "Whatever today brings, you're not alone."];
 const pickStarters=(not=[])=>{const a=POOL.filter(x=>!not.includes(x));for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a.slice(0,2)};
 
-const P={play:"M7 4.5v15l12-7.5z",pause:"M7 4h3.5v16H7zM13.5 4H17v16h-3.5z",search:"M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM21 21l-4.3-4.3",back:"M15 5l-7 7 7 7",check:"M5 12.5l4.5 4.5L19 7.5",copy:"M9 9h10v11H9zM5 15V4h10",arrow:"M5 12h14M13 6l6 6-6 6",plus:"M12 5v14M5 12h14",ext:"M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5",moon:"M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z",sun:"M12 16a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"};
+const P={play:"M7 4.5v15l12-7.5z",pause:"M7 4h3.5v16H7zM13.5 4H17v16h-3.5z",search:"M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM21 21l-4.3-4.3",back:"M15 5l-7 7 7 7",check:"M5 12.5l4.5 4.5L19 7.5",copy:"M9 9h10v11H9zM5 15V4h10",arrow:"M5 12h14M13 6l6 6-6 6",plus:"M12 5v14M5 12h14",ext:"M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5",moon:"M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z",download:"M12 4v11M7 11l5 5 5-5M5 20h14",sun:"M12 16a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"};
 const Ic=({n,s=18,fill})=><svg width={s} height={s} viewBox="0 0 24 24" fill={fill?"currentColor":"none"} stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={P[n]}/></svg>;
 
 const PAL=[["#141414","#e9e9e6"],["#7a1f2b","#f3e7e4"],["#2d3a4a","#d9dee4"],["#5c5c5a","#f2f2ef"]];
@@ -94,6 +95,22 @@ const Nav=({v,go,dark,toggle})=><header className="relative z-20 max-w-6xl mx-au
 
 const Back=({back})=><button onClick={back} className="inline-flex items-center gap-1.5 min-h-11 pr-3 text-sm text-mute hover:text-ink"><Ic n="back" s={16}/>Back</button>;
 
+/* ---------- Install (PWA) ---------- */
+const IosHelp=({close})=>{
+ useEffect(()=>{const k=e=>{if(e.key==="Escape")close()};window.addEventListener("keydown",k);document.getElementById("ios-close")?.focus();return()=>window.removeEventListener("keydown",k)},[]);
+ return <div className="fixed inset-0 z-50 grid place-items-end sm:place-items-center bg-ink/40 p-4" onClick={close}>
+  <div role="dialog" aria-modal="true" aria-labelledby="ios-t" onClick={e=>e.stopPropagation()} className="w-full max-w-sm bg-canvas border border-line rounded-3xl p-6 shadow-[0_30px_60px_-20px_rgba(0,0,0,.4)]" style={{marginBottom:"env(safe-area-inset-bottom,0px)"}}>
+   <h2 id="ios-t" className="font-serif font-bold text-2xl">Install SendTheSongRTU</h2>
+   <ol className="mt-4 space-y-3 text-sm list-decimal pl-5"><li>Tap the <strong>Share</strong> button in your browser’s toolbar.</li><li>Scroll down and tap <strong>Add to Home Screen</strong>.</li><li>Tap <strong>Add</strong>. The app icon will show up on your home screen.</li></ol>
+   <button id="ios-close" onClick={close} className="mt-6 w-full bg-ink text-onink rounded-full py-3 font-medium hover:bg-wine transition-colors">Got it</button>
+  </div>
+ </div>};
+/* Shows nothing when the app is already installed or the browser can't install it. */
+const InstallButton=({className=""})=>{
+ const {mode,install}=useInstall();const [help,setHelp]=useState(false);
+ if(mode==="none")return null;
+ return <><button onClick={()=>mode==="prompt"?install():setHelp(true)} className={`inline-flex items-center gap-2 ${className}`}><Ic n="download" s={16}/>Install app</button>{help&&<IosHelp close={()=>setHelp(false)}/>}</>};
+
 /* ---------- Home ---------- */
 const L=({k=20,c,children})=><div className={`absolute ${c}`} style={{transform:`translate3d(calc(var(--mx,0)*${k}px),calc(var(--my,0)*${k}px),0)`,transition:"transform .5s ease-out"}}>{children}</div>;
 const sh="shadow-[0_28px_40px_-14px_rgba(0,0,0,.45)]";
@@ -119,6 +136,7 @@ const Home=({go})=><main className="relative isolate overflow-hidden bg-canvas" 
   <div className="mt-8 flex flex-wrap items-center gap-3">
    <button onClick={()=>go("create")} className="bg-ink text-onink rounded-full px-6 sm:px-7 py-3.5 font-medium hover:bg-wine transition-colors shadow-[0_0_0_4px_rgb(var(--canvas))]">Send a song</button>
    <button onClick={()=>go("explore")} className="px-6 py-3.5 rounded-full border border-line bg-canvas/80 backdrop-blur hover:border-ink transition-colors">Explore</button>
+   <InstallButton className="px-5 py-3.5 rounded-full text-mute hover:text-ink transition-colors"/>
   </div>
  </div>
 </main>;
@@ -161,7 +179,7 @@ const Explore=({go,open,back})=>{
    </ul>
   </div>
  </div>
- <div className="mt-12 flex flex-wrap gap-3"><button onClick={()=>go("create")} className="bg-ink text-onink rounded-full px-7 py-3.5 font-medium hover:bg-wine transition-colors">Send a song</button><button onClick={()=>go("sent")} className="px-6 py-3.5 rounded-full border border-line hover:border-ink transition-colors">Your sent songs</button></div>
+ <div className="mt-12 flex flex-wrap gap-3"><button onClick={()=>go("create")} className="bg-ink text-onink rounded-full px-7 py-3.5 font-medium hover:bg-wine transition-colors">Send a song</button><button onClick={()=>go("sent")} className="px-6 py-3.5 rounded-full border border-line hover:border-ink transition-colors">Your sent songs</button><InstallButton className="px-5 py-3.5 rounded-full text-mute hover:text-ink transition-colors"/></div>
 </main>};
 
 /* ---------- Sent (links created on this device) ---------- */
@@ -356,6 +374,7 @@ export default function App(){
  const [d,setD]=useState(()=>{const e={song:null,to:"",from:"",msg:"",campus:""};try{const r={...e,...JSON.parse(localStorage.getItem("sts-draft")||"{}")},sg=r.song;if(!(sg&&sg.provider&&sg.provider!=="sample"&&sg.title&&sg.artist&&sg.id))r.song=null;return r}catch(x){return e}});
  const [dark,setDark]=useState(()=>document.documentElement.classList.contains("dark"));
  const toggle=()=>{const n=!dark;setDark(n);document.documentElement.classList.toggle("dark",n);try{localStorage.setItem("sts-theme",n?"dark":"light")}catch(e){}};
+ useEffect(()=>{document.querySelectorAll('meta[name="theme-color"]').forEach(m=>m.setAttribute("content",dark?"#0b0b0d":"#ffffff"))},[dark]);
  useEffect(()=>{try{localStorage.setItem("sts-draft",JSON.stringify(d))}catch(e){}},[d]);
  useEffect(()=>{document.title=TITLES[v];document.getElementById("main")?.focus({preventScroll:true})},[loc.pathname,v]);
  return <div className="min-h-[100svh] font-sans">
