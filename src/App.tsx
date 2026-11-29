@@ -335,7 +335,7 @@ const Recipient=({d,back,go,startOpen=false,uploaded=false})=>{
     <div className="relative"><Dedication d={d} big/></div>
     <div className="relative mt-6 flex flex-wrap items-center gap-3">{uploaded
      ?<><button onClick={()=>go("explore")} className="bg-ink text-onink rounded-full px-6 py-3 font-medium hover:bg-wine transition-colors">See it on Explore</button><button onClick={()=>go("create")} className="px-5 py-3 text-mute hover:text-ink">Send another</button></>
-     :<><button onClick={()=>go("create")} className="bg-ink text-onink rounded-full px-6 py-3 font-medium hover:bg-wine transition-colors">Send a song back</button><button onClick={()=>setOpen(false)} className="px-5 py-3 text-mute hover:text-ink">Close</button></>}</div>
+     :<><button onClick={()=>go("create")} className="bg-ink text-onink rounded-full px-6 py-3 font-medium hover:bg-wine transition-colors">Send a song back</button><button onClick={()=>startOpen?back():setOpen(false)} className="px-5 py-3 text-mute hover:text-ink">Close</button></>}</div>
    </div>
   </div>}
  </main>;
