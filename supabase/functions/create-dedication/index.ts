@@ -27,8 +27,6 @@ function letter(v: unknown, max: number, label: string, required = false): strin
   const t = typeof v === "string" ? v.replace(/\r\n?/g, "\n").replace(/\n{3,}/g, "\n\n") : v;
   return text(t, max, label, required);
 }
-const sha256Hex = async (s: string) =>
-  Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(s))), (b) => b.toString(16).padStart(2, "0")).join("");
 
 function url(v: unknown, label: string): string | null {
   const t = text(v, L.url, label);
@@ -78,13 +76,10 @@ Deno.serve(async (req) => {
     };
 
     const admin = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, { auth: { persistSession: false } });
-    // The uploader's browser keeps this token to remove its own post later. Only the hash is stored.
-    const token = Array.from(crypto.getRandomValues(new Uint8Array(24)), (n) => n.toString(16).padStart(2, "0")).join("");
-    const ownerHash = await sha256Hex(token);
     for (let i = 0; i < 5; i++) {
       const slug = newSlug();
-      const { error } = await admin.from("dedications").insert({ ...row, slug, owner_token_hash: ownerHash });
-      if (!error) return json({ slug, token }, 201);
+      const { error } = await admin.from("dedications").insert({ ...row, slug });
+      if (!error) return json({ slug }, 201);
       if (error.code !== "23505") throw error; // only retry on slug collisions
     }
     throw new Error("Could not allocate a unique slug");

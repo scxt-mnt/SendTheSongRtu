@@ -1,7 +1,7 @@
 // @ts-nocheck — UI ported as-is from the HTML prototype; add types gradually. New code in src/lib is fully typed.
 import {useState,useEffect,useCallback,useRef,memo} from "react";
 import {Routes,Route,useNavigate,useLocation,useParams,useSearchParams,Navigate} from "react-router-dom";
-import {createDedication,getDedication,listRecentDedications,validateDedication,draftToInput,reportDedication,removeDedication} from "./lib/dedications";
+import {createDedication,getDedication,listRecentDedications,validateDedication,draftToInput,reportDedication,hasReported} from "./lib/dedications";
 import {useSongSearch} from "./hooks/useSongSearch";
 import {usePreview} from "./hooks/usePreview";
 import {useInstall} from "./hooks/useInstall";
@@ -217,17 +217,13 @@ const Explore=({go,open,back})=>{
 const SENT_KEY="sts-sent";
 const loadSent=()=>{try{const a=JSON.parse(localStorage.getItem(SENT_KEY)||"[]");return Array.isArray(a)?a.filter(x=>x&&typeof x.slug==="string"):[]}catch(e){return[]}};
 const saveSent=a=>{try{localStorage.setItem(SENT_KEY,JSON.stringify(a.slice(0,100)))}catch(e){}};
-const rememberSent=(slug,d,token="")=>saveSent([{slug,to:d.to.trim(),campus:d.campus,title:d.song.title,artist:d.song.artist,artwork:d.song.artwork,id:d.song.id,created:Date.now(),token},...loadSent().filter(x=>x.slug!==slug)]);
+const rememberSent=(slug,d)=>saveSent([{slug,to:d.to.trim(),campus:d.campus,title:d.song.title,artist:d.song.artist,artwork:d.song.artwork,id:d.song.id,created:Date.now()},...loadSent().filter(x=>x.slug!==slug)]);
 const Sent=({go,back})=>{
  const nav=useNavigate();const [items,setItems]=useState(loadSent);const [copied,setCopied]=useState("");
  const copy=async sl=>{const l=`${location.origin}/s/${sl}`;
   try{await navigator.clipboard.writeText(l)}catch(e){const t=document.createElement("textarea");t.value=l;t.setAttribute("readonly","");t.style.cssText="position:fixed;opacity:0";document.body.appendChild(t);t.select();try{document.execCommand("copy")}catch(_){}t.remove()}
   setCopied(sl);setTimeout(()=>setCopied(""),1800)};
  const share=async sl=>{if(navigator.share){try{await navigator.share({title:"SendTheSongRTU",text:"Someone sent you a song.",url:`${location.origin}/s/${sl}`});return}catch(e){if(e&&e.name==="AbortError")return}}await copy(sl)};
- const [ask,setAsk]=useState("");const [busy,setBusy]=useState("");const [rerr,setRerr]=useState("");
- const dropLocal=sl=>{const n=items.filter(x=>x.slug!==sl);setItems(n);saveSent(n)};
- /* With a saved token the song is also taken off Explore and its link is turned off; without one only the list entry goes. */
- const remove=async x=>{if(!x.token){dropLocal(x.slug);return}setBusy(x.slug);setRerr("");const ok=await removeDedication(x.slug,x.token);setBusy("");if(ok){setAsk("");dropLocal(x.slug);feedCache.clear()}else setRerr("Couldn’t remove it right now. Try again in a moment.")};
  return <main className="max-w-3xl mx-auto px-5 sm:px-8 pb-10">
   <Back back={back}/>
   <h1 className="font-serif font-bold text-[clamp(2.4rem,9.5vw,3.75rem)] tracking-tight leading-[0.98] [text-wrap:balance] mt-6">Your uploads.</h1>
@@ -241,14 +237,10 @@ const Sent=({go,back})=>{
     <div className="flex items-center gap-2 shrink-0">
      <button onClick={()=>share(x.slug)} className="h-11 px-4 rounded-full bg-ink text-onink text-sm inline-flex items-center gap-2 hover:bg-wine transition-colors"><Ic n={copied===x.slug?"check":"send"} s={15}/>{copied===x.slug?"Link copied":"Share"}</button>
      <button onClick={()=>nav("/s/"+x.slug)} className="h-11 px-4 rounded-full border border-line text-sm hover:border-ink transition-colors">Open</button>
-     {ask===x.slug
-      ?<><span className="text-sm text-mute">Take it off Explore?</span><button onClick={()=>remove(x)} disabled={busy===x.slug} className="h-11 px-4 rounded-full bg-wine text-onink text-sm disabled:opacity-60">{busy===x.slug?"Removing…":"Yes, remove"}</button><button onClick={()=>setAsk("")} className="h-11 px-3 text-sm text-mute hover:text-ink">Cancel</button></>
-      :<button onClick={()=>x.token?setAsk(x.slug):remove(x)} aria-label={`Remove ${x.title}`} className="h-11 px-3 text-sm text-mute hover:text-ink">Remove</button>}
     </div>
    </li>)}
   </ul>
-  {rerr&&<p role="alert" className="text-sm text-wine mt-3">{rerr}</p>}
-  <p className="text-xs text-mute mt-3">This list is saved in this browser only. Removing a song takes it off Explore and turns its link off. Songs uploaded before this update can only be removed from this list.</p>
+  <p className="text-xs text-mute mt-3">This list is saved in this browser only. Uploaded songs can’t be removed.</p>
   <div className="mt-8"><button onClick={()=>go("create")} className="bg-ink text-onink rounded-full px-7 py-3.5 font-medium hover:bg-wine transition-colors">Send a song</button></div>
  </main>};
 
@@ -284,7 +276,7 @@ const Create=({d,setD,back})=>{
   const input=draftToInput(d),bad=validateDedication(input);
   if(bad){setErr(bad);return}
   setErr("");setSaving(true);
-  try{const {slug:sl,token}=await createDedication(input);feedCache.clear();rememberSent(sl,d,token);setD({song:null,to:"",from:"",msg:"",campus:""});window.scrollTo(0,0);navigate("/s/"+sl,{state:{fromExplore:true,uploaded:true}})}
+  try{const sl=await createDedication(input);feedCache.clear();rememberSent(sl,d);setD({song:null,to:"",from:"",msg:"",campus:""});window.scrollTo(0,0);navigate("/s/"+sl,{state:{fromExplore:true,uploaded:true}})}
   catch(e){setErr(e.message||"Couldn’t save your song. Try again.");setTimeout(()=>document.getElementById("save-error")?.focus(),50)}
   finally{setSaving(false)}
  };
@@ -334,7 +326,7 @@ const Create=({d,setD,back})=>{
      <button onClick={act} disabled={saving} aria-busy={saving} className="hidden lg:block mt-6 w-full bg-ink text-onink rounded-full py-3.5 font-medium hover:bg-wine transition-colors">{saving?"Uploading…":next.t}</button>
      <div className="kb-hide lg:hidden fixed inset-x-0 bottom-0 z-30 bg-canvas/95 backdrop-blur border-t border-line px-4 pt-3 flex items-center gap-3" style={{paddingBottom:"calc(12px + env(safe-area-inset-bottom,0px))",paddingLeft:"max(1rem,env(safe-area-inset-left,0px))",paddingRight:"max(1rem,env(safe-area-inset-right,0px))"}}>{d.song?<Art song={d.song} className="w-11 h-11 shrink-0"/>:<div className="w-11 h-11 shrink-0 bg-paper dots"/>}<div className="min-w-0 flex-1 text-sm"><p className="font-medium truncate">{d.song?d.song.title:"No song yet"}</p><p className="text-mute truncate">{d.song?d.song.artist:"Pick one to start"}</p></div><button onClick={act} disabled={saving} aria-busy={saving} className="shrink-0 bg-ink text-onink rounded-full px-5 h-11 text-sm font-medium">{saving?"Uploading…":next.t}</button></div><div className="kb-hide lg:hidden h-[calc(5.5rem+env(safe-area-inset-bottom,0px))]"/>
      {err&&<p id="save-error" role="alert" tabIndex={-1} className="mt-3 text-sm text-wine outline-none">{err}</p>}
-     <p className="text-xs text-mute mt-3">Uploaded songs are posted on Explore, so {d.to.trim()||"the recipient"} can find theirs by searching their name.</p>
+     <p className="text-xs text-mute mt-3">Uploaded songs are posted on Explore, so {d.to.trim()||"the recipient"} can find theirs by searching their name. You can’t take it back after uploading.</p>
      {!ready&&<p className="hidden lg:block text-xs text-mute mt-2">Choose a song, add a recipient and write a message to continue.</p>}
     </div>
    </aside>
@@ -344,22 +336,22 @@ const Create=({d,setD,back})=>{
 
 /* ---------- Recipient ---------- */
 const REPORT_REASONS=[["harassment","Harassing or bullying"],["private_info","Shares private information"],["inappropriate","Inappropriate content"],["other","Something else"]];
-const ReportSheet=({slug,close})=>{
+const ReportSheet=({slug,close,onDone})=>{
  const [st,setSt]=useState("idle");
  useEffect(()=>{const k=e=>{if(e.key==="Escape")close()};window.addEventListener("keydown",k);document.getElementById("rep-close")?.focus();return()=>window.removeEventListener("keydown",k)},[]);
- const send=async r=>{setSt("sending");setSt(await reportDedication(slug,r)?"done":"error")};
+ const send=async r=>{setSt("sending");const ok=await reportDedication(slug,r);setSt(ok?"done":"error");if(ok&&onDone)onDone()};
  return <div className="fixed inset-0 z-50 grid place-items-end sm:place-items-center bg-ink/40 p-4" onClick={close}>
   <div role="dialog" aria-modal="true" aria-labelledby="rep-t" onClick={e=>e.stopPropagation()} className="w-full max-w-sm bg-canvas border border-line rounded-3xl p-6 shadow-[0_30px_60px_-20px_rgba(0,0,0,.4)]" style={{marginBottom:"env(safe-area-inset-bottom,0px)"}}>
    <h2 id="rep-t" className="font-serif font-bold text-2xl">{st==="done"?"Thanks for telling us.":"Report this song"}</h2>
    {st==="done"
-    ?<p className="text-sm text-mute mt-3">Songs with several reports are hidden until they’re reviewed.</p>
+    ?<p className="text-sm text-mute mt-3">Songs that several people report are hidden until they’re reviewed.</p>
     :<><p className="text-sm text-mute mt-3">What’s wrong with it?</p><div className="mt-4 grid gap-2">{REPORT_REASONS.map(([k,l])=><button key={k} disabled={st==="sending"} onClick={()=>send(k)} className="h-12 rounded-full border border-line px-5 text-left text-sm hover:border-ink transition-colors disabled:opacity-60">{l}</button>)}</div>{st==="error"&&<p role="alert" className="text-sm text-wine mt-3">Couldn’t send the report. Try again in a moment.</p>}</>}
    <button id="rep-close" onClick={close} className="mt-6 w-full rounded-full border border-line py-3 hover:border-ink transition-colors">{st==="done"?"Close":"Cancel"}</button>
   </div>
  </div>};
 
 const Recipient=({d,back,go,reply,startOpen=false,uploaded=false})=>{
- const [open,setOpen]=useState(startOpen);const [rep,setRep]=useState(false);
+ const [open,setOpen]=useState(startOpen);const [rep,setRep]=useState(false);const [did,setDid]=useState(()=>hasReported(d.slug));
  const pu=d.song?.previewUrl;
  useEffect(()=>{if(pu)previewPlayer.warm(pu)},[pu]);
  const openIt=()=>{setOpen(true);if(pu)void previewPlayer.play(pu)}; /* the tap is the user gesture that lets audio start */
@@ -382,11 +374,10 @@ const Recipient=({d,back,go,reply,startOpen=false,uploaded=false})=>{
     <div className="relative"><Dedication d={d} big/></div>
     <div className="relative mt-6 flex flex-wrap items-center gap-3">{uploaded
      ?<><button onClick={()=>go("explore")} className="bg-ink text-onink rounded-full px-6 py-3 font-medium hover:bg-wine transition-colors">See it on Explore</button><button onClick={()=>go("create")} className="px-5 py-3 text-mute hover:text-ink">Send another</button></>
-     :<><button onClick={()=>reply?reply(d.from):go("create")} className="bg-ink text-onink rounded-full px-6 py-3 font-medium hover:bg-wine transition-colors">Send a song back</button><button onClick={()=>startOpen?back():setOpen(false)} className="px-5 py-3 text-mute hover:text-ink">Close</button></>}</div>
-    {d.slug&&!uploaded&&<p className="relative mt-6 text-xs text-mute"><button onClick={()=>setRep(true)} className="underline underline-offset-2 hover:text-ink min-h-11">Report this song</button></p>}
+     :<><button onClick={()=>reply?reply(d.from):go("create")} className="bg-ink text-onink rounded-full px-6 py-3 font-medium hover:bg-wine transition-colors">Send a song back</button><button onClick={()=>startOpen?back():setOpen(false)} className="px-5 py-3 text-mute hover:text-ink">Close</button>{d.slug&&(did?<span className="px-5 py-3 text-sm text-mute">Reported</span>:<button onClick={()=>setRep(true)} className="px-5 py-3 text-mute hover:text-ink">Report</button>)}</>}</div>
    </div>
   </div>}
-  {rep&&<ReportSheet slug={d.slug} close={()=>setRep(false)}/>}
+  {rep&&<ReportSheet slug={d.slug} close={()=>setRep(false)} onDone={()=>setDid(true)}/>}
  </main>;
 };
 

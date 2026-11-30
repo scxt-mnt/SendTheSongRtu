@@ -89,8 +89,8 @@ export function draftToInput(d: Draft): NewDedication {
   };
 }
 
-/** Creates a dedication through the `create-dedication` Edge Function. `token` lets this browser remove the post later ("" if the function is an older version). */
-export async function createDedication(input: NewDedication): Promise<{ slug: string; token: string }> {
+/** Creates a dedication through the `create-dedication` Edge Function and returns its share slug. */
+export async function createDedication(input: NewDedication): Promise<string> {
   const bad = validateDedication(input);
   if (bad) throw new Error(bad);
   if (!supabase) throw new Error("The backend isn’t connected yet. Add your Supabase keys to .env and restart.");
@@ -104,7 +104,7 @@ export async function createDedication(input: NewDedication): Promise<{ slug: st
     } catch { /* keep generic message */ }
     throw new Error(msg);
   }
-  return { slug: data.slug as string, token: typeof data.token === "string" ? data.token : "" };
+  return data.slug as string;
 }
 
 /** Loads exactly one dedication by slug through the `get_dedication` RPC (no table access). */
@@ -154,24 +154,51 @@ export async function listRecentDedications(opts: FeedQuery = {}): Promise<FeedR
 
 export type ReportReason = "harassment" | "private_info" | "inappropriate" | "other";
 
-/** Reports a dedication. Resolves true when the report was filed. */
-export async function reportDedication(slug: string, reason: ReportReason): Promise<boolean> {
-  if (!SLUG_RE.test(slug) || !supabase) return false;
+const DEVICE_KEY = "sts-device";
+const REPORTED_KEY = "sts-reported";
+
+/** A random id kept in this browser so one device can only report a song once. It is not tied to a name or account. */
+function deviceId(): string {
   try {
-    const { data, error } = await supabase.rpc("report_dedication", { p_slug: slug, p_reason: reason });
-    return !error && data === true;
+    let v = localStorage.getItem(DEVICE_KEY);
+    if (!v || v.length < 16) {
+      v = Array.from(crypto.getRandomValues(new Uint8Array(16)), (b) => b.toString(16).padStart(2, "0")).join("");
+      localStorage.setItem(DEVICE_KEY, v);
+    }
+    return v;
   } catch {
-    return false;
+    return "";
   }
 }
 
-/** Takes your own dedication off Explore and turns its link off. Needs the token saved when it was created. */
-export async function removeDedication(slug: string, token: string): Promise<boolean> {
-  if (!SLUG_RE.test(slug) || !token || !supabase) return false;
+const reportedSlugs = (): string[] => {
   try {
-    const { data, error } = await supabase.rpc("remove_dedication", { p_slug: slug, p_token: token });
-    return !error && data === true;
+    const a = JSON.parse(localStorage.getItem(REPORTED_KEY) || "[]");
+    return Array.isArray(a) ? a.filter((x) => typeof x === "string") : [];
   } catch {
+    return [];
+  }
+};
+/** True when this device already reported the song. */
+export const hasReported = (slug?: string): boolean => !!slug && reportedSlugs().includes(slug);
+const markReported = (slug: string) => {
+  try { localStorage.setItem(REPORTED_KEY, JSON.stringify([slug, ...reportedSlugs().filter((x) => x !== slug)].slice(0, 200))); } catch { /* storage unavailable */ }
+};
+
+/** Reports a dedication. Resolves true when the report was filed (or this device had already reported it). */
+export async function reportDedication(slug: string, reason: ReportReason): Promise<boolean> {
+  if (!SLUG_RE.test(slug) || !supabase) return false;
+  try {
+    let { data, error } = await supabase.rpc("report_dedication", { p_slug: slug, p_reason: reason, p_reporter: deviceId() || null });
+    // The database may still have the older 2-argument function (migration 20260701000000 not applied yet).
+    if (error && (error.code === "PGRST202" || /could not find the function/i.test(error.message))) {
+      ({ data, error } = await supabase.rpc("report_dedication", { p_slug: slug, p_reason: reason }));
+    }
+    if (error) { console.warn("report_dedication failed:", error.code, error.message); return false; }
+    if (data === true) markReported(slug);
+    return data === true;
+  } catch (e) {
+    console.warn("report_dedication failed:", e);
     return false;
   }
 }
