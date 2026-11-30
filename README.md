@@ -35,6 +35,20 @@ Audio is streamed straight from Apple's preview URL when the user presses play. 
 - Fields use the right mobile keyboard hints (`enterKeyHint`, `autoCapitalize`, `autoCorrect`), Enter moves to the next field, and Enter on a search box closes the keyboard so results are visible. All inputs are 16px+ so iOS doesn't zoom.
 - Opening a song starts the preview in the same tap, and the preview is warmed up in the background (`previewPlayer.warm`). Explore uses small cover thumbnails, shows the last results instantly (then refreshes), and loads 20 songs first with **Show more**.
 
+<<<<<<< HEAD
+=======
+## Letters and safety
+- Messages can be up to **2000 characters** and keep their line breaks. The box grows as you type, short messages show in the big italic quote style, and long ones switch to a calmer letter style. Explore only loads the first 160 characters of each message; the full text loads when a song is opened.
+- **Report:** every opened song has a "Report this song" link. At 3 reports a song is hidden (`is_active = false`) until you review it. Reports are rows in `dedication_reports` (Supabase dashboard, Table editor). To restore a song reported by mistake, set `is_active` back to `true`.
+- **Remove your own upload:** Uploads shows **Remove**; it takes the song off Explore and turns its link off. The Edge Function returns a random token on upload, the browser keeps it, and only its hash is stored. Songs uploaded before this update have no token, so they can only be removed from the list (or in the dashboard).
+- Run `npx supabase db push` **and** `npx supabase functions deploy create-dedication` (migration `20260501000000_letters_and_safety.sql`). Until both are done, the app still works but is limited to the old behavior.
+
+## Navigation and Explore (phone)
+- Phones get a bottom tab bar (Home, Explore, Send, Uploads); it hides on Create (which has its own action bar) and while the keyboard is open. The header links show from the `sm` breakpoint up.
+- Home has a "search your name" box that opens Explore with `?q=`. Explore rows show how long ago a song was uploaded and have an inline preview button. **Uploads** (route `/sent`) uses the phone's share sheet when available and falls back to copying the link.
+- "Send a song back" starts a new draft addressed to the sender (when they gave a name). On phones the blob animations are off to save battery and paint time.
+
+>>>>>>> 25c0d80 (Letters, report/remove, phone tab bar, Explore upgrades)
 ## Install as an app (PWA)
 `public/manifest.webmanifest`, `public/sw.js` and the icons (`icon-192.png`, `icon-512.png`, `icon-maskable-512.png`, `apple-touch-icon.png`) make the site installable. An **Install app** button appears on Home and Explore: Chrome, Edge and Android show the browser's install dialog, and iPhone/iPad show the Add to Home Screen steps. It hides itself once the app is installed. The service worker is registered only in production builds (`npm run build`), so test install on the deployed site over HTTPS, not in `npm run dev`. It caches only the app shell; Supabase, iTunes and audio always use the network.
 

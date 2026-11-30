@@ -10,7 +10,11 @@ const cors = {
 const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { ...cors, "Content-Type": "application/json" } });
 
+<<<<<<< HEAD
 const L = { name: 40, message: 240, title: 120, artist: 120, album: 120, url: 500 };
+=======
+const L = { name: 40, message: 2000, title: 120, artist: 120, album: 120, url: 500 };
+>>>>>>> 25c0d80 (Letters, report/remove, phone tab bar, Explore upgrades)
 const EXPIRY_DAYS = 365;
 class Bad extends Error {}
 
@@ -22,6 +26,17 @@ function text(v: unknown, max: number, label: string, required = false): string 
   if (t.length > max) throw new Bad(`${label} must be ${max} characters or fewer.`);
   return t;
 }
+<<<<<<< HEAD
+=======
+// Letters keep their line breaks; Windows line endings become \n and long runs of blank lines are collapsed.
+function letter(v: unknown, max: number, label: string, required = false): string | null {
+  const t = typeof v === "string" ? v.replace(/\r\n?/g, "\n").replace(/\n{3,}/g, "\n\n") : v;
+  return text(t, max, label, required);
+}
+const sha256Hex = async (s: string) =>
+  Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(s))), (b) => b.toString(16).padStart(2, "0")).join("");
+
+>>>>>>> 25c0d80 (Letters, report/remove, phone tab bar, Explore upgrades)
 function url(v: unknown, label: string): string | null {
   const t = text(v, L.url, label);
   if (t && !/^https:\/\/\S+$/i.test(t)) throw new Bad(`${label} must be a secure (https) link.`);
@@ -36,7 +51,11 @@ Deno.serve(async (req) => {
   if (req.method !== "POST") return json({ error: "Method not allowed." }, 405);
 
   const raw = await req.text();
+<<<<<<< HEAD
   if (raw.length > 8192) return json({ error: "Request too large." }, 413);
+=======
+  if (raw.length > 24576) return json({ error: "Request too large." }, 413);
+>>>>>>> 25c0d80 (Letters, report/remove, phone tab bar, Explore upgrades)
   let b: any;
   try { b = JSON.parse(raw); } catch { return json({ error: "Invalid request." }, 400); }
   if (!b || typeof b !== "object" || Array.isArray(b)) return json({ error: "Invalid request." }, 400);
@@ -55,7 +74,11 @@ Deno.serve(async (req) => {
     const row = {
       recipient_name: text(b.recipientName, L.name, "Recipient name", true),
       sender_name: text(b.senderName, L.name, "Your name"),
+<<<<<<< HEAD
       message: text(b.message, L.message, "Message", true),
+=======
+      message: letter(b.message, L.message, "Message", true),
+>>>>>>> 25c0d80 (Letters, report/remove, phone tab bar, Explore upgrades)
       campus: b.campus,
       song_provider: provider,
       song_track_id: trackId,
@@ -70,10 +93,20 @@ Deno.serve(async (req) => {
     };
 
     const admin = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, { auth: { persistSession: false } });
+<<<<<<< HEAD
     for (let i = 0; i < 5; i++) {
       const slug = newSlug();
       const { error } = await admin.from("dedications").insert({ ...row, slug });
       if (!error) return json({ slug }, 201);
+=======
+    // The uploader's browser keeps this token to remove its own post later. Only the hash is stored.
+    const token = Array.from(crypto.getRandomValues(new Uint8Array(24)), (n) => n.toString(16).padStart(2, "0")).join("");
+    const ownerHash = await sha256Hex(token);
+    for (let i = 0; i < 5; i++) {
+      const slug = newSlug();
+      const { error } = await admin.from("dedications").insert({ ...row, slug, owner_token_hash: ownerHash });
+      if (!error) return json({ slug, token }, 201);
+>>>>>>> 25c0d80 (Letters, report/remove, phone tab bar, Explore upgrades)
       if (error.code !== "23505") throw error; // only retry on slug collisions
     }
     throw new Error("Could not allocate a unique slug");

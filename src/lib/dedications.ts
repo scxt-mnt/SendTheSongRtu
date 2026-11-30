@@ -1,7 +1,11 @@
 import { supabase } from "./supabase";
 import type { Song } from "../services/music";
 
+<<<<<<< HEAD
 export const LIMITS = { name: 40, message: 240, title: 120, artist: 120, album: 120, url: 500 } as const;
+=======
+export const LIMITS = { name: 40, message: 2000, title: 120, artist: 120, album: 120, url: 500 } as const;
+>>>>>>> 25c0d80 (Letters, report/remove, phone tab bar, Explore upgrades)
 export const SLUG_RE = /^[a-z0-9]{6,32}$/;
 export type Campus = "Boni" | "Pasig";
 
@@ -54,7 +58,11 @@ export function validateDedication(i: NewDedication): string | null {
   if (i.recipientName.trim().length > LIMITS.name) return `Names can be up to ${LIMITS.name} characters.`;
   if ((i.senderName ?? "").trim().length > LIMITS.name) return `Names can be up to ${LIMITS.name} characters.`;
   if (i.campus !== "Boni" && i.campus !== "Pasig") return "Pick a campus.";
+<<<<<<< HEAD
   if (!i.message.trim()) return "Write a short message.";
+=======
+  if (!i.message.trim()) return "Write a message.";
+>>>>>>> 25c0d80 (Letters, report/remove, phone tab bar, Explore upgrades)
   if (i.message.trim().length > LIMITS.message) return `Messages can be up to ${LIMITS.message} characters.`;
   if (i.song.title.length > LIMITS.title || i.song.artist.length > LIMITS.artist) return "That song’s details are too long.";
   if (![i.song.albumArt, i.song.previewUrl, i.song.songUrl].every(httpsUrl)) return "Song links must be secure (https) links.";
@@ -89,8 +97,13 @@ export function draftToInput(d: Draft): NewDedication {
   };
 }
 
+<<<<<<< HEAD
 /** Creates a dedication through the `create-dedication` Edge Function and returns its share slug. */
 export async function createDedication(input: NewDedication): Promise<string> {
+=======
+/** Creates a dedication through the `create-dedication` Edge Function. `token` lets this browser remove the post later ("" if the function is an older version). */
+export async function createDedication(input: NewDedication): Promise<{ slug: string; token: string }> {
+>>>>>>> 25c0d80 (Letters, report/remove, phone tab bar, Explore upgrades)
   const bad = validateDedication(input);
   if (bad) throw new Error(bad);
   if (!supabase) throw new Error("The backend isn’t connected yet. Add your Supabase keys to .env and restart.");
@@ -104,7 +117,11 @@ export async function createDedication(input: NewDedication): Promise<string> {
     } catch { /* keep generic message */ }
     throw new Error(msg);
   }
+<<<<<<< HEAD
   return data.slug as string;
+=======
+  return { slug: data.slug as string, token: typeof data.token === "string" ? data.token : "" };
+>>>>>>> 25c0d80 (Letters, report/remove, phone tab bar, Explore upgrades)
 }
 
 /** Loads exactly one dedication by slug through the `get_dedication` RPC (no table access). */
@@ -151,3 +168,30 @@ export async function listRecentDedications(opts: FeedQuery = {}): Promise<FeedR
     return { s: "error" };
   }
 }
+<<<<<<< HEAD
+=======
+
+export type ReportReason = "harassment" | "private_info" | "inappropriate" | "other";
+
+/** Reports a dedication. Resolves true when the report was filed. */
+export async function reportDedication(slug: string, reason: ReportReason): Promise<boolean> {
+  if (!SLUG_RE.test(slug) || !supabase) return false;
+  try {
+    const { data, error } = await supabase.rpc("report_dedication", { p_slug: slug, p_reason: reason });
+    return !error && data === true;
+  } catch {
+    return false;
+  }
+}
+
+/** Takes your own dedication off Explore and turns its link off. Needs the token saved when it was created. */
+export async function removeDedication(slug: string, token: string): Promise<boolean> {
+  if (!SLUG_RE.test(slug) || !token || !supabase) return false;
+  try {
+    const { data, error } = await supabase.rpc("remove_dedication", { p_slug: slug, p_token: token });
+    return !error && data === true;
+  } catch {
+    return false;
+  }
+}
+>>>>>>> 25c0d80 (Letters, report/remove, phone tab bar, Explore upgrades)
