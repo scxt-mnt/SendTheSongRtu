@@ -28,7 +28,7 @@ const SONGS=SONGS0.map(x=>({...x,id:String(x.id),provider:"sample"}));
 const POOL=["I heard this and thought of you.", "No reason. You just came to mind.", "Thank you for being there this semester.", "For the late-night study sessions.", "Play this on your way home.", "This song reminds me of our last group project. Thanks for carrying us.", "Sana maging okay ang araw mo. Pakinggan mo 'to.", "You make hallway walks feel shorter.", "Happy birthday! Turn this up loud today.", "This one's for the person who always saves me a seat.", "Good luck on your exams. You've got this.", "Just a reminder that you're doing better than you think.", "I can't say it out loud, so here's a song instead.", "Thank you for explaining the lesson three times without sighing.", "For the friend who never lets me skip lunch.", "Para sa'yo 'to, kahit hindi mo alam kung sino ako.", "Play this when the deadline feels too close.", "Every time this plays, I think of our canteen table.", "You make this campus feel a little more like home.", "Congrats! Hard work really does pay off.", "I owe you a coffee and this song.", "For the one who laughs at my jokes even when they're bad.", "Miss na kita. Pakinggan mo 'to pag may time ka.", "Thank you for staying until the lab was finished.", "This is the song I hum when you walk past.", "Take a break. Listen to this. Then go back to studying.", "You deserve a good song today.", "Para sa kaibigang laging may extra pamasahe at tawa.", "Thinking of you during finals week. Hang in there.", "Thanks for always replying to my random messages.", "I hope this song finds you on a good day.", "For the best seatmate in every class.", "Happy anniversary! Still choosing you.", "This was playing the day I decided to say thank you.", "Sorry for the late reply. Here's a song to make up for it.", "You're the reason Monday mornings are okay.", "Para sa lahat ng sabay nating biyahe pauwi.", "Just wanted to make your day a bit softer.", "Thank you for being kind when I really needed it.", "Proud of you. Truly.", "For the one who made orientation week less scary.", "Lagi kitang naaalala pag naririnig ko 'to.", "You're a great leader, and an even better friend.", "This one's for the late jeep rides we survived together.", "If you're reading this, someone is rooting for you.", "Happy graduation! We made it.", "You sing off-key and I love it. This one's better.", "Sending you good vibes and a better playlist.", "I wanted you to have a song that sounds like how I feel.", "Thank you for the notes you shared. Lifesaver.", "For the person who makes the library feel less lonely.", "Bawal malungkot ngayon. Play mo na.", "This song is my way of saying sorry.", "Cheering for you today and every day.", "You always know what to say. Here's my turn.", "Sana mapangiti ka nito, kahit saglit lang.", "For the teammate who never gives up.", "Thinking of our first day here. Look how far we've come.", "You've been on my mind all week.", "Play this when you need a reminder that you matter.", "Thank you for being the calm in my chaos.", "A song, a smile, and a big thank you.", "This one's for you, and only you.", "Happy Valentine's. I hope this makes you smile.", "Whatever today brings, you're not alone."];
 const pickStarters=(not=[])=>{const a=POOL.filter(x=>!not.includes(x));for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a.slice(0,2)};
 
-const P={play:"M7 4.5v15l12-7.5z",pause:"M7 4h3.5v16H7zM13.5 4H17v16h-3.5z",search:"M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM21 21l-4.3-4.3",back:"M15 5l-7 7 7 7",check:"M5 12.5l4.5 4.5L19 7.5",copy:"M9 9h10v11H9zM5 15V4h10",arrow:"M5 12h14M13 6l6 6-6 6",plus:"M12 5v14M5 12h14",ext:"M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5",moon:"M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z",download:"M12 4v11M7 11l5 5 5-5M5 20h14",home:"M4 11l8-7 8 7v9a1 1 0 0 1-1 1h-5v-6h-4v6H5a1 1 0 0 1-1-1z",send:"M22 2L11 13M22 2l-7 20-4-9-9-4z",list:"M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01",sun:"M12 16a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"};
+const P={play:"M7 4.5v15l12-7.5z",pause:"M7 4h3.5v16H7zM13.5 4H17v16h-3.5z",search:"M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM21 21l-4.3-4.3",back:"M15 5l-7 7 7 7",check:"M5 12.5l4.5 4.5L19 7.5",copy:"M9 9h10v11H9zM5 15V4h10",arrow:"M5 12h14M13 6l6 6-6 6",plus:"M12 5v14M5 12h14",ext:"M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5",moon:"M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z",download:"M12 4v11M7 11l5 5 5-5M5 20h14",home:"M4 11l8-7 8 7v9a1 1 0 0 1-1 1h-5v-6h-4v6H5a1 1 0 0 1-1-1z",send:"M22 2L11 13M22 2l-7 20-4-9-9-4z",link:"M10 13a5 5 0 0 0 7.07 0l3-3a5 5 0 0 0-7.07-7.07l-1.5 1.5M14 11a5 5 0 0 0-7.07 0l-3 3a5 5 0 0 0 7.07 7.07l1.5-1.5",list:"M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01",sun:"M12 16a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"};
 const Ic=({n,s=18,fill})=><svg width={s} height={s} viewBox="0 0 24 24" fill={fill?"currentColor":"none"} stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={P[n]}/></svg>;
 
 const PAL=[["#141414","#e9e9e6"],["#7a1f2b","#f3e7e4"],["#2d3a4a","#d9dee4"],["#5c5c5a","#f2f2ef"]];
@@ -67,19 +67,21 @@ const Player=({song})=>{
 };
 
 const Dedication=({d,big})=>{
- const s=d.song,long=(d.msg||"").length>280;
+ const s=d.song,long=(d.msg||"").length>280,T=big?"h1":"h3",when=d.created?ago(d.created):"";
  return <article className={`bg-canvas border border-line ${big?"p-5 sm:p-8":"p-4 sm:p-5"} shadow-[0_30px_50px_-30px_rgba(0,0,0,.25)]`}>
   <div className={`flex ${big?"flex-col sm:flex-row sm:items-end gap-6":"gap-4 items-end"}`}>
    {s?<Art song={s} className={big?"w-[min(100%,15rem)] sm:w-56 aspect-square":"w-24 h-24 shrink-0"}/>:<div className={`${big?"w-56 aspect-square":"w-24 h-24"} shrink-0 bg-paper dots opacity-70`}/>}
    <div className="min-w-0">
     <p className="text-sm text-mute">For {d.to||"someone"}{d.campus?` · ${d.campus} campus`:""}</p>
-    <h3 className={`font-serif font-bold leading-[1.02] tracking-tight ${big?"text-[clamp(1.9rem,7.5vw,3rem)]":"text-2xl"} mt-1 break-words`}>{s?s.title:"Pick a song"}</h3>
+    <T id={big?"msg-title":undefined} tabIndex={big?-1:undefined} className={`font-serif font-bold leading-[1.02] tracking-tight outline-none ${big?"text-[clamp(1.9rem,7.5vw,3rem)]":"text-2xl"} mt-1 break-words`}>{s?s.title:"Pick a song"}</T>
     <p className="text-mute mt-1 truncate">{s?s.artist:"Your choice shows up here"}</p>
    </div>
   </div>
-  <p tabIndex={long&&!big?0:undefined} className={`font-serif whitespace-pre-line break-words ${long?"leading-relaxed":"italic leading-snug"} ${big?(long?"text-[clamp(1.1rem,4.2vw,1.35rem)] mt-6 sm:mt-8":"text-[clamp(1.35rem,5.2vw,1.9rem)] mt-6 sm:mt-8"):(long?"text-base mt-5 max-h-[34svh] overflow-y-auto":"text-lg mt-5")} ${d.msg?"text-ink":"text-mute"}`}>{d.msg?(long?d.msg:`“${d.msg}”`):"Your message will appear here."}</p>
-  <p className="text-sm text-mute mt-3">{d.from?`— ${d.from}`:"— Someone who was thinking of you"}</p>
-  <div className={`${big?"mt-8 pt-6":"mt-5 pt-4"} border-t border-line`}>{s?<Player key={songKey(s)} song={s}/>:<p className="text-sm text-mute">Player appears once you choose a song.</p>}</div>
+  <div className={big?"mt-6":"mt-5"}>{s?<Player key={songKey(s)} song={s}/>:<p className="text-sm text-mute">Player appears once you choose a song.</p>}</div>
+  <div className={`${big?"mt-8 pt-6":"mt-5 pt-4"} border-t border-line`}>
+   <p tabIndex={long&&!big?0:undefined} className={`font-serif whitespace-pre-line break-words ${long?"leading-relaxed max-w-prose":"italic leading-snug"} ${big?(long?"text-[clamp(1.1rem,4.2vw,1.35rem)]":"text-[clamp(1.35rem,5.2vw,1.9rem)]"):(long?"text-base max-h-[34svh] overflow-y-auto":"text-lg")} ${d.msg?"text-ink":"text-mute"}`}>{d.msg?(long?d.msg:`“${d.msg}”`):"Your message will appear here."}</p>
+   <p className="text-sm text-mute mt-4">{d.from?`— ${d.from}`:"— Someone who was thinking of you"}{when&&<span> · {when}</span>}</p>
+  </div>
  </article>;
 };
 
@@ -163,6 +165,14 @@ const Home=({go})=><main className="relative isolate overflow-hidden bg-canvas" 
 /* ---------- Explore ---------- */
 /* Covers are saved at 512px, but the list only shows ~80px thumbnails, so ask Apple's CDN for a smaller file. */
 const ago=iso=>{const t=new Date(iso).getTime();if(!isFinite(t))return"";const m=Math.max(0,Math.round((Date.now()-t)/6e4));if(m<1)return"just now";if(m<60)return m+"m ago";const h=Math.round(m/60);if(h<24)return h+"h ago";const d=Math.round(h/24);if(d<30)return d+"d ago";return new Date(t).toLocaleDateString(undefined,{month:"short",day:"numeric"})};
+/* Opens the phone's share sheet when there is one, otherwise copies the link. Returns "copied", "shared" or "cancel". */
+const shareSong=async(slug,title)=>{const url=`${location.origin}/s/${slug}`;
+ if(navigator.share){try{await navigator.share({title:"SendTheSongRTU",text:`${title}: someone sent this song on SendTheSongRTU`,url});return"shared"}catch(e){if(e&&e.name==="AbortError")return"cancel"}}
+ try{await navigator.clipboard.writeText(url)}catch(e){const t=document.createElement("textarea");t.value=url;t.setAttribute("readonly","");t.style.cssText="position:fixed;opacity:0";document.body.appendChild(t);t.select();try{document.execCommand("copy")}catch(_){}t.remove()}
+ return"copied"};
+const ShareBtn=({slug,title,label=false,className=""})=>{const [done,setDone]=useState(false);
+ const run=async()=>{const r=await shareSong(slug,title);if(r==="copied"){setDone(true);setTimeout(()=>setDone(false),1800)}};
+ return <><button onClick={run} aria-label={`Share ${title}`} title="Share or copy link" className={`inline-flex items-center justify-center gap-2 transition-colors ${className} ${done?"!text-wine !border-wine":""}`}><Ic n={done?"check":"link"} s={label?16:15}/>{label&&(done?"Link copied":"Share")}</button><span className="sr-only" role="status">{done?"Link copied":""}</span></>};
 const MiniPlay=({url,title})=>{const p=usePreview(url),playing=p.status==="playing",busy=p.status==="loading";
  return <button onClick={p.toggle} aria-label={(playing||busy?"Pause preview of ":"Play preview of ")+title} className={`w-11 h-11 shrink-0 rounded-full border grid place-items-center hover:border-ink transition-colors ${playing?"border-wine text-wine":"border-line"}`}>{busy?<span className="spin" aria-hidden="true"/>:<Ic n={playing?"pause":"play"} s={14} fill/>}</button>};
 const thumb=(u,n=200)=>u?u.replace(/\/\d+x\d+bb\.(jpg|png|webp)$/i,`/${n}x${n}bb.$1`):u;
@@ -204,7 +214,7 @@ const Explore=({go,open,back})=>{
       <Art song={{...v.song,artwork:thumb(v.song.artwork)}} className="w-16 h-16 sm:w-20 sm:h-20 shrink-0"/>
       <div className="min-w-0 flex-1"><p className="font-serif font-bold text-xl sm:text-2xl leading-tight break-words">{v.song.title}</p><p className="text-sm text-mute">For {v.to||"someone"}{v.campus?` · ${v.campus} campus`:""} · {v.song.artist}</p><p className="text-sm text-mute mt-1 line-clamp-1 italic">“{v.msg}{v.msg.length>=160?"…":""}”</p>{t&&<p className="text-xs text-mute mt-1">{t}</p>}</div>
      </button>
-     {v.song.previewUrl&&<MiniPlay url={v.song.previewUrl} title={v.song.title}/>}
+     <div className="flex flex-col gap-1 shrink-0">{v.song.previewUrl&&<MiniPlay url={v.song.previewUrl} title={v.song.title}/>}<ShareBtn slug={r.slug} title={v.song.title} className="w-11 h-11 rounded-full border border-line text-mute hover:border-ink hover:text-ink"/></div>
     </li>})}
    </ul>
    {st.s==="ok"&&items.length>=limit&&limit<50&&<button onClick={()=>setLimit(50)} className="mt-4 px-5 py-2.5 rounded-full border border-line text-sm hover:border-ink transition-colors">Show more</button>}
@@ -354,13 +364,16 @@ const Recipient=({d,back,go,reply,startOpen=false,uploaded=false})=>{
  const [open,setOpen]=useState(startOpen);const [rep,setRep]=useState(false);const [did,setDid]=useState(()=>hasReported(d.slug));
  const pu=d.song?.previewUrl;
  useEffect(()=>{if(pu)previewPlayer.warm(pu)},[pu]);
- const openIt=()=>{setOpen(true);if(pu)void previewPlayer.play(pu)}; /* the tap is the user gesture that lets audio start */
+ useEffect(()=>{if(open)document.getElementById("msg-title")?.focus({preventScroll:true})},[open]);
+ const openIt=()=>{setOpen(true);window.scrollTo(0,0);if(pu)void previewPlayer.play(pu)}; /* the tap is the user gesture that lets audio start */
  return <main className="max-w-6xl mx-auto px-5 sm:px-8 pb-10 min-h-[70svh]">
   <Back back={back}/>
   {!open?<div className="relative fade mt-6 sm:mt-10 lg:grid lg:grid-cols-12 items-center">
    <div className="lg:col-span-6 relative z-10 pt-8">
-    <h1 className="font-serif font-bold text-[clamp(2.4rem,10vw,5.8rem)] tracking-tight leading-[0.96] [text-wrap:balance]">Someone sent you a song.</h1>
+    <h1 className="font-serif font-bold text-[clamp(2.4rem,10vw,5.8rem)] tracking-tight leading-[0.96] [text-wrap:balance] break-words">{d.to?`A song for ${d.to}.`:"Someone sent you a song."}</h1>
+    <p className="text-mute mt-5 text-lg">{d.from?`From ${d.from}`:"From someone who was thinking of you"}{d.campus?` · ${d.campus} campus`:""}</p>
     <button onClick={openIt} className="mt-8 bg-ink text-onink rounded-full px-8 py-4 font-medium hover:bg-wine transition-colors">Open your song</button>
+    {pu&&<p className="text-xs text-mute mt-3">Turn your sound on. A 30-second preview plays when you open it.</p>}
    </div>
    <div className="lg:col-span-6 relative h-[min(22rem,48svh)] sm:h-[460px]" aria-hidden="true">
     <div className="blob blob-ink w-[70%] h-[80%] right-[4%] top-[8%]"/>
@@ -372,9 +385,9 @@ const Recipient=({d,back,go,reply,startOpen=false,uploaded=false})=>{
     <div className="blob blob-ink w-32 h-32 -left-10 -top-8 hidden sm:block" style={{animationDuration:"14s,9s"}}/>
     {uploaded&&<p role="status" className="relative mb-4 border border-line bg-paper px-4 py-3 text-sm"><span className="font-medium">Uploaded.</span> This is what {d.to||"they"} will see. It’s also on Explore, where they can find it by searching their name.</p>}
     <div className="relative"><Dedication d={d} big/></div>
-    <div className="relative mt-6 flex flex-wrap items-center gap-3">{uploaded
-     ?<><button onClick={()=>go("explore")} className="bg-ink text-onink rounded-full px-6 py-3 font-medium hover:bg-wine transition-colors">See it on Explore</button><button onClick={()=>go("create")} className="px-5 py-3 text-mute hover:text-ink">Send another</button></>
-     :<><button onClick={()=>reply?reply(d.from):go("create")} className="bg-ink text-onink rounded-full px-6 py-3 font-medium hover:bg-wine transition-colors">Send a song back</button><button onClick={()=>startOpen?back():setOpen(false)} className="px-5 py-3 text-mute hover:text-ink">Close</button>{d.slug&&(did?<span className="px-5 py-3 text-sm text-mute">Reported</span>:<button onClick={()=>setRep(true)} className="px-5 py-3 text-mute hover:text-ink">Report</button>)}</>}</div>
+    <div className="relative mt-6 grid gap-3 sm:flex sm:flex-wrap sm:items-center">{uploaded
+     ?<><button onClick={()=>go("explore")} className="w-full sm:w-auto bg-ink text-onink rounded-full px-6 py-3.5 font-medium hover:bg-wine transition-colors">See it on Explore</button><div className="flex flex-wrap items-center gap-1 sm:gap-2">{d.slug&&<ShareBtn slug={d.slug} title={d.song.title} label className="h-11 px-5 rounded-full border border-line hover:border-ink"/>}<button onClick={()=>go("create")} className="px-4 py-3 text-mute hover:text-ink">Send another</button></div></>
+     :<><button onClick={()=>reply?reply(d.from):go("create")} className="w-full sm:w-auto bg-ink text-onink rounded-full px-6 py-3.5 font-medium hover:bg-wine transition-colors">Send a song back</button><div className="flex flex-wrap items-center gap-1 sm:gap-2">{d.slug&&<ShareBtn slug={d.slug} title={d.song.title} label className="h-11 px-5 rounded-full border border-line hover:border-ink"/>}<button onClick={()=>startOpen?back():setOpen(false)} className="px-4 py-3 text-mute hover:text-ink">Close</button>{d.slug&&(did?<span className="px-4 py-3 text-sm text-mute">Reported</span>:<button onClick={()=>setRep(true)} className="px-4 py-3 text-sm text-mute hover:text-ink">Report</button>)}</div></>}</div>
    </div>
   </div>}
   {rep&&<ReportSheet slug={d.slug} close={()=>setRep(false)} onDone={()=>setDid(true)}/>}
@@ -396,7 +409,7 @@ const Btn=({onClick,children,solid})=><button onClick={onClick} className={solid
 
 const rowToView=r=>{
  const local=SONGS.find(x=>x.title===r.song_title&&x.artist===r.artist_name),id=r.song_track_id||String(hashN(r.song_title+r.artist_name));
- return {slug:r.slug,to:r.recipient_name||"",from:r.sender_name||"",msg:r.message||"",campus:r.campus||"",
+ return {slug:r.slug,created:r.created_at,to:r.recipient_name||"",from:r.sender_name||"",msg:r.message||"",campus:r.campus||"",
   song:{a:local?.a,b:local?.b,id,provider:r.song_provider||"",title:r.song_title,artist:r.artist_name,album:r.album_name||undefined,artwork:r.album_art_url||undefined,previewUrl:r.preview_url||undefined,externalUrl:r.song_url||undefined}};
 };
 
@@ -404,11 +417,11 @@ const SharedRecipient=({go,back,reply})=>{
  const {slug}=useParams(),{state:ls}=useLocation();
  const [st,setSt]=useState({s:"loading"});const [tick,setTick]=useState(0);
  useEffect(()=>{let live=true;setSt({s:"loading"});getDedication(slug||"").then(r=>{if(live)setSt(r)});return()=>{live=false}},[slug,tick]);
- const home=<Btn solid onClick={()=>go("create")}>Send a song</Btn>;
+ const home=<><Btn solid onClick={()=>go("explore")}>Explore songs</Btn><Btn onClick={()=>go("create")}>Send a song</Btn></>;
  if(st.s==="loading")return <StateScreen title="Opening your song…" text="Hang on, this only takes a moment." extra={<span role="status" aria-label="Loading" className="text-wine inline-block mb-5"><Eq on/></span>}/>;
  if(st.s==="ok")return <Recipient d={rowToView(st.data)} back={back} go={go} key={slug} reply={reply} startOpen={!!ls?.fromExplore} uploaded={!!ls?.uploaded}/>;
  if(st.s==="expired")return <StateScreen title="This song has expired." text="Dedications stay open for a while, then close. Ask the sender to send it again." actions={home}/>;
- if(st.s==="inactive")return <StateScreen title="This song is no longer available." text="The sender turned this link off." actions={home}/>;
+ if(st.s==="inactive")return <StateScreen title="This song was taken down." text="It’s no longer available." actions={home}/>;
  if(st.s==="error")return <StateScreen title="We couldn’t reach your song." text="Check your connection and try again." actions={<><Btn solid onClick={()=>setTick(t=>t+1)}>Try again</Btn><Btn onClick={()=>go("home")}>Go home</Btn></>}/>;
  return <StateScreen title="This link doesn’t lead anywhere." text="Check the link for typos, or ask the sender to send it again." actions={home}/>;
 };

@@ -41,6 +41,12 @@ Audio is streamed straight from Apple's preview URL when the user presses play. 
 - **Senders can’t remove their posts.** Create warns about it before the Upload button, and Uploads has no Remove button. Only you can take a song down: in the Supabase dashboard (Table editor, `dedications`) set `is_active` to `false`.
 - Run `npx supabase db push` **and** `npx supabase functions deploy create-dedication` (migrations `20260501000000_letters_and_safety.sql`, `20260601000000_no_user_removal.sql` and `20260701000000_report_improvements.sql`). Until both are done, the app still works but is limited to the old behavior.
 
+## The message page (what the recipient sees)
+Intro: "A song for <name>." with who it's from, the campus, and a note that a preview plays when it's opened. Opened: the song and player come first (so one tap plays it, even for a long letter), then the message in a letter layout with a readable line width, then the sender and how long ago it was sent. "Send a song back" is the main button (full width on phones), with Share, Close and Report beneath it. Focus moves to the song title when it opens, for screen readers.
+
+## Sharing links
+Every Explore row has a link button, and opened songs (and the screen right after uploading) have **Share**. On phones it opens the share sheet (Messenger, IG, etc.); on desktop it copies the link and shows "Link copied". The link is `/s/<slug>`. Previews in chat apps are generic ("SendTheSongRTU"); a per-song preview would need server-side rendering.
+
 ## Navigation and Explore (phone)
 - Phones get a bottom tab bar (Home, Explore, Send, Uploads); it hides on Create (which has its own action bar) and while the keyboard is open. The header links show from the `sm` breakpoint up.
 - Home has a "search your name" box that opens Explore with `?q=`. Explore rows show how long ago a song was uploaded and have an inline preview button. **Uploads** (route `/sent`) uses the phone's share sheet when available and falls back to copying the link.
