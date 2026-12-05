@@ -44,8 +44,6 @@ self.addEventListener("fetch", (e) => {
     );
   }
 });
-<<<<<<< HEAD
-=======
 
 // Push notifications. Payload: { title, body, url, tag }. Alerts never include the message text.
 self.addEventListener("push", (e) => {
@@ -73,4 +71,3 @@ self.addEventListener("notificationclick", (e) => {
     }),
   );
 });
->>>>>>> b63b95a (update: pick a song)

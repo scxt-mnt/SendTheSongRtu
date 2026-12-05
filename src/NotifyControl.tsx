@@ -25,15 +25,15 @@ function Sheet({ close, onChange }: { close: () => void; onChange: (on: boolean)
     setBusy(true); setMsg(null);
     const r = await enablePush();
     setBusy(false);
-    if (r.ok) { setOn(true); onChange(true); setMsg({ ok: true, text: "Done. We’ll keep you posted." }); }
-    else setMsg({ ok: false, text: r.error });
+    if ("error" in r) setMsg({ ok: false, text: r.error });
+    else { setOn(true); onChange(true); setMsg({ ok: true, text: "Done. We’ll keep you posted." }); }
   };
   const off = async () => {
     setBusy(true); setMsg(null);
     const r = await disablePush();
     setBusy(false);
-    if (r.ok) { setOn(false); onChange(false); setMsg({ ok: true, text: "Notifications are off for this device." }); }
-    else setMsg({ ok: false, text: r.error });
+    if ("error" in r) setMsg({ ok: false, text: r.error });
+    else { setOn(false); onChange(false); setMsg({ ok: true, text: "Notifications are off for this device." }); }
   };
 
   const blocked = sup === "needs-install" || sup === "unsupported" || sup === "denied";

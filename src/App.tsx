@@ -6,12 +6,9 @@ import {useSongSearch} from "./hooks/useSongSearch";
 import {usePreview} from "./hooks/usePreview";
 import {useInstall} from "./hooks/useInstall";
 import {useViewportVars} from "./hooks/useViewportVars";
-<<<<<<< HEAD
-=======
 import NotifyControl from "./NotifyControl";
 import StartPrompt from "./StartPrompt";
 import {trackActivity} from "./lib/push";
->>>>>>> b63b95a (update: pick a song)
 import {previewPlayer} from "./services/music/previewPlayer";
 import {songKey,providerLabel,MIN_QUERY_LENGTH} from "./services/music";
 
@@ -57,28 +54,17 @@ const fmt=s=>`${Math.floor(s/60)}:${String(Math.floor(s%60)).padStart(2,"0")}`;
 
 /* Real preview player: uses the shared audio engine, so only one preview plays at a time */
 const Player=({song})=>{
-<<<<<<< HEAD
- const p=usePreview(song.previewUrl);
- if(!song.previewUrl)return <p className="text-sm text-mute">{song.provider==="sample"?"This is a sample dedication, so there’s no audio.":"No preview available for this song."}{song.externalUrl&&<> <a href={song.externalUrl} target="_blank" rel="noopener noreferrer" className="text-ink underline underline-offset-2 hover:text-wine">Listen on {providerLabel(song.provider)}<span className="sr-only"> (opens in a new tab)</span></a></>}</p>;
- const D=p.duration||30,playing=p.status==="playing",busy=p.status==="loading";
-=======
  const clip=song.clip||null;
  const p=usePreview(song.previewUrl,clip);
  if(!song.previewUrl)return <p className="text-sm text-mute">{song.provider==="sample"?"This is a sample dedication, so there’s no audio.":"No preview available for this song."}{song.externalUrl&&<> <a href={song.externalUrl} target="_blank" rel="noopener noreferrer" className="text-ink underline underline-offset-2 hover:text-wine">Listen on {providerLabel(song.provider)}<span className="sr-only"> (opens in a new tab)</span></a></>}</p>;
  const off=clip?clip.start:0,D=clip?clip.len:(p.duration||30),playing=p.status==="playing",busy=p.status==="loading";
  const cur=Math.max(0,Math.min(p.currentTime-off,D));
->>>>>>> b63b95a (update: pick a song)
  return <div className="w-full">
   <div className="flex items-center gap-4">
    <button onClick={p.toggle} aria-label={playing||busy?"Pause":"Play"} className="shrink-0 w-12 h-12 rounded-full bg-ink text-onink grid place-items-center hover:bg-wine transition-colors">{busy?<span className="spin" aria-hidden="true"/>:<Ic n={playing?"pause":"play"} s={18} fill/>}</button>
    <div className="flex-1 min-w-0">
-<<<<<<< HEAD
-    <input type="range" min="0" max={D} step="0.1" value={Math.min(p.currentTime,D)} aria-label="Seek" aria-valuetext={`${fmt(p.currentTime)} of ${fmt(D)}`} style={{"--p":(p.currentTime/D*100)+"%"}} onChange={e=>p.seek(+e.target.value)}/>
-    <div className="flex justify-between text-xs text-mute tabular-nums -mt-0.5"><span>{fmt(p.currentTime)}</span><span>{fmt(D)} preview</span></div>
-=======
     <input type="range" min={off} max={off+D} step="0.1" value={Math.min(Math.max(p.currentTime,off),off+D)} aria-label="Seek" aria-valuetext={`${fmt(cur)} of ${fmt(D)}`} style={{"--p":(cur/D*100)+"%"}} onChange={e=>p.seek(+e.target.value)}/>
     <div className="flex justify-between text-xs text-mute tabular-nums -mt-0.5"><span>{fmt(cur)}</span><span>{fmt(D)} {clip?"clip":"preview"}</span></div>
->>>>>>> b63b95a (update: pick a song)
    </div>
   </div>
   {p.status==="error"&&<p role="alert" className="text-sm text-wine mt-2">{p.error} {song.externalUrl&&<a href={song.externalUrl} target="_blank" rel="noopener noreferrer" className="underline underline-offset-2">Listen on {providerLabel(song.provider)}</a>}</p>}
@@ -86,11 +72,7 @@ const Player=({song})=>{
 };
 
 const Dedication=({d,big})=>{
-<<<<<<< HEAD
- const s=d.song,long=(d.msg||"").length>280,T=big?"h1":"h3",when=d.created?ago(d.created):"";
-=======
  const s=d.song&&d.clipLen&&d.clipLen<30?{...d.song,clip:{start:Math.min(d.clipStart||0,30-d.clipLen),len:d.clipLen}}:d.song,long=(d.msg||"").length>280,T=big?"h1":"h3",when=d.created?ago(d.created):"";
->>>>>>> b63b95a (update: pick a song)
  return <article className={`bg-canvas border border-line ${big?"p-5 sm:p-8":"p-4 sm:p-5"} shadow-[0_30px_50px_-30px_rgba(0,0,0,.25)]`}>
   <div className={`flex ${big?"flex-col sm:flex-row sm:items-end gap-6":"gap-4 items-end"}`}>
    {s?<Art song={s} className={big?"w-[min(100%,15rem)] sm:w-56 aspect-square":"w-24 h-24 shrink-0"}/>:<div className={`${big?"w-56 aspect-square":"w-24 h-24"} shrink-0 bg-paper dots opacity-70`}/>}
@@ -116,10 +98,7 @@ const Nav=({v,go,dark,toggle})=><header className="relative z-20 max-w-6xl mx-au
   <button onClick={()=>go("explore")} className={`hidden sm:block px-2 py-2.5 ${v==="explore"?"text-ink":"text-mute hover:text-ink"}`}>Explore</button>
   <button onClick={()=>go("sent")} className={`hidden sm:block px-2 py-2.5 ${v==="sent"?"text-ink":"text-mute hover:text-ink"}`}>Uploads</button>
   <button onClick={()=>go("create")} className={`hidden sm:block border border-ink rounded-full px-4 py-2 transition-colors whitespace-nowrap ${v==="create"?"bg-ink text-onink":"hover:bg-ink hover:text-onink"}`}>Send a song</button>
-<<<<<<< HEAD
-=======
   <NotifyControl variant="icon"/>
->>>>>>> b63b95a (update: pick a song)
   <button onClick={toggle} aria-label={dark?"Switch to light mode":"Switch to dark mode"} className="w-10 h-10 rounded-full grid place-items-center text-mute hover:text-ink hover:bg-paper transition-colors"><Ic n={dark?"sun":"moon"} s={18}/></button>
  </nav>
 </header>;
@@ -184,10 +163,7 @@ const Home=({go})=><main className="relative isolate overflow-hidden bg-canvas" 
    <button onClick={()=>go("create")} className="bg-ink text-onink rounded-full px-6 sm:px-7 py-3.5 font-medium hover:bg-wine transition-colors shadow-[0_0_0_4px_rgb(var(--canvas))]">Send a song</button>
    <button onClick={()=>go("explore")} className="px-6 py-3.5 rounded-full border border-line bg-canvas/80 backdrop-blur hover:border-ink transition-colors">Explore</button>
    <InstallButton className="px-5 py-3.5 rounded-full text-mute hover:text-ink transition-colors"/>
-<<<<<<< HEAD
-=======
    <NotifyControl variant="pill" className="px-5 py-3.5 rounded-full text-mute hover:text-ink transition-colors"/>
->>>>>>> b63b95a (update: pick a song)
   </div>
   <HomeSearch/>
  </div>
@@ -204,11 +180,7 @@ const shareSong=async(slug,title)=>{const url=`${location.origin}/s/${slug}`;
 const ShareBtn=({slug,title,label=false,className=""})=>{const [done,setDone]=useState(false);
  const run=async()=>{const r=await shareSong(slug,title);if(r==="copied"){setDone(true);setTimeout(()=>setDone(false),1800)}};
  return <><button onClick={run} aria-label={`Share ${title}`} title="Share or copy link" className={`inline-flex items-center justify-center gap-2 transition-colors ${className} ${done?"!text-wine !border-wine":""}`}><Ic n={done?"check":"link"} s={label?16:15}/>{label&&(done?"Link copied":"Share")}</button><span className="sr-only" role="status">{done?"Link copied":""}</span></>};
-<<<<<<< HEAD
-const MiniPlay=({url,title})=>{const p=usePreview(url),playing=p.status==="playing",busy=p.status==="loading";
-=======
 const MiniPlay=({url,title,clip})=>{const p=usePreview(url,clip||null),playing=p.status==="playing",busy=p.status==="loading";
->>>>>>> b63b95a (update: pick a song)
  return <button onClick={p.toggle} aria-label={(playing||busy?"Pause preview of ":"Play preview of ")+title} className={`w-11 h-11 shrink-0 rounded-full border grid place-items-center hover:border-ink transition-colors ${playing?"border-wine text-wine":"border-line"}`}>{busy?<span className="spin" aria-hidden="true"/>:<Ic n={playing?"pause":"play"} s={14} fill/>}</button>};
 const thumb=(u,n=200)=>u?u.replace(/\/\d+x\d+bb\.(jpg|png|webp)$/i,`/${n}x${n}bb.$1`):u;
 /* Last results per search/filter, shown instantly on return while a fresh copy loads in the background. */
@@ -219,11 +191,8 @@ const Explore=({go,open,back})=>{
  const [st,setSt]=useState(()=>{const c=feedCache.get(`${iq}||20`);return c?{s:"ok",data:c,busy:true}:{s:"loading"}});const [tick,setTick]=useState(0);
  const [q,setQ]=useState(iq);const [dq,setDq]=useState(iq);const [campus,setCampus]=useState("");const [limit,setLimit]=useState(20);
  useEffect(()=>{const t=setTimeout(()=>setDq(q.trim()),300);return()=>clearTimeout(t)},[q]);
-<<<<<<< HEAD
-=======
  useEffect(()=>{if(dq.length>=2)trackActivity("search")},[dq]);
  useEffect(()=>{if(campus)trackActivity("campus",campus)},[campus]);
->>>>>>> b63b95a (update: pick a song)
  useEffect(()=>{let live=true;const key=`${dq}|${campus}|${limit}`,hit=feedCache.get(key);
   setSt(p=>hit?{s:"ok",data:hit,busy:true}:p.s==="ok"?{...p,busy:true}:{s:"loading"});
   listRecentDedications({search:dq,campus,limit}).then(r=>{if(!live)return;if(r.s==="ok"){feedCache.set(key,r.data);if(feedCache.size>12)feedCache.delete(feedCache.keys().next().value)}setSt(r)});return()=>{live=false}},[tick,dq,campus,limit]);
@@ -250,19 +219,11 @@ const Explore=({go,open,back})=>{
      ?<li className="py-10 text-mute"><p>{dq?<>No songs for “{dq}”</>:"No songs"}{campus?` on ${campus} campus`:""}.</p><button onClick={clear} className="mt-3 px-5 py-2.5 rounded-full border border-line text-sm hover:border-ink transition-colors">Clear search and filters</button></li>
      :<li className="py-10 text-mute">Nothing here yet. Be the first to send a song.</li>)}
     {items.map(r=>{const v=rowToView(r),t=ago(r.created_at);return <li key={r.slug} className="flex items-center gap-2 sm:gap-3">
-<<<<<<< HEAD
-     <button onClick={()=>open(r.slug)} className="flex-1 min-w-0 text-left py-5 flex gap-4 items-center">
-      <Art song={{...v.song,artwork:thumb(v.song.artwork)}} className="w-16 h-16 sm:w-20 sm:h-20 shrink-0"/>
-      <div className="min-w-0 flex-1"><p className="font-serif font-bold text-xl sm:text-2xl leading-tight break-words">{v.song.title}</p><p className="text-sm text-mute">For {v.to||"someone"}{v.campus?` · ${v.campus} campus`:""} · {v.song.artist}</p><p className="text-sm text-mute mt-1 line-clamp-1 italic">“{v.msg}{v.msg.length>=160?"…":""}”</p>{t&&<p className="text-xs text-mute mt-1">{t}</p>}</div>
-     </button>
-     <div className="flex flex-col gap-1 shrink-0">{v.song.previewUrl&&<MiniPlay url={v.song.previewUrl} title={v.song.title}/>}<ShareBtn slug={r.slug} title={v.song.title} className="w-11 h-11 rounded-full border border-line text-mute hover:border-ink hover:text-ink"/></div>
-=======
      <button onClick={()=>{trackActivity("open",r.campus);open(r.slug)}} className="flex-1 min-w-0 text-left py-5 flex gap-4 items-center">
       <Art song={{...v.song,artwork:thumb(v.song.artwork)}} className="w-16 h-16 sm:w-20 sm:h-20 shrink-0"/>
       <div className="min-w-0 flex-1"><p className="font-serif font-bold text-xl sm:text-2xl leading-tight break-words">{v.song.title}</p><p className="text-sm text-mute">For {v.to||"someone"}{v.campus?` · ${v.campus} campus`:""} · {v.song.artist}</p><p className="text-sm text-mute mt-1 line-clamp-1 italic">“{v.msg}{v.msg.length>=160?"…":""}”</p>{t&&<p className="text-xs text-mute mt-1">{t}</p>}</div>
      </button>
      <div className="flex flex-col gap-1 shrink-0">{v.song.previewUrl&&<MiniPlay url={v.song.previewUrl} title={v.song.title} clip={v.song.clip}/>}<ShareBtn slug={r.slug} title={v.song.title} className="w-11 h-11 rounded-full border border-line text-mute hover:border-ink hover:text-ink"/></div>
->>>>>>> b63b95a (update: pick a song)
     </li>})}
    </ul>
    {st.s==="ok"&&items.length>=limit&&limit<50&&<button onClick={()=>setLimit(50)} className="mt-4 px-5 py-2.5 rounded-full border border-line text-sm hover:border-ink transition-colors">Show more</button>}
@@ -317,8 +278,6 @@ const SongRow=memo(({s,sel,onPick})=>{
   <button onClick={e=>{e.stopPropagation();onPick(s)}} aria-pressed={sel} aria-label={(sel?"Selected: ":"Select ")+s.title} className={`h-11 w-11 sm:w-auto sm:px-4 shrink-0 grid place-items-center rounded-full text-sm border transition-colors ${sel?"bg-ink text-onink border-ink":"border-line hover:border-ink"}`}><span className="sm:hidden"><Ic n={sel?"check":"plus"} s={18}/></span><span className="hidden sm:inline">{sel?"Selected":"Select"}</span></button>
  </li>});
 
-<<<<<<< HEAD
-=======
 /* ---------- Clip picker: choose which part of the 30-second preview plays ---------- */
 const CLIP_LENGTHS=[10,15,30];
 const ClipPicker=({d,setD})=>{
@@ -338,7 +297,6 @@ const ClipPicker=({d,setD})=>{
   <div role="group" aria-label="Clip length" className="flex flex-wrap gap-2 mt-3">{CLIP_LENGTHS.map(l=><button key={l} type="button" aria-pressed={len===l} onClick={()=>upd(start,l)} className={`h-10 px-4 rounded-full border text-sm transition-colors ${len===l?"bg-ink text-onink border-ink":"border-line hover:border-ink"}`}>{l===30?"Whole 30s":`${l} seconds`}</button>)}</div>
  </div>};
 
->>>>>>> b63b95a (update: pick a song)
 const Create=({d,setD,back})=>{
  const [q,setQ]=useState("");const [starters,setStarters]=useState(()=>pickStarters());const navigate=useNavigate();const [saving,setSaving]=useState(false);const [err,setErr]=useState("");
  const msgRef=useRef(null);
@@ -346,11 +304,7 @@ const Create=({d,setD,back})=>{
  const {status,songs,error,retry,query:nq}=useSongSearch(q);
  const loading=status==="loading";
  const set=k=>e=>setD({...d,[k]:e.target.value});
-<<<<<<< HEAD
- const pick=useCallback(s=>{setD(prev=>({...prev,song:s}));if(s.previewUrl)previewPlayer.warm(s.previewUrl)},[setD]);
-=======
  const pick=useCallback(s=>{setD(prev=>({...prev,song:s,clipStart:0,clipLen:30}));if(s.previewUrl)previewPlayer.warm(s.previewUrl)},[setD]);
->>>>>>> b63b95a (update: pick a song)
  const ready=d.song&&d.to.trim()&&d.campus&&d.msg.trim();
  const jump=(id,f)=>{const el=document.getElementById(id);el&&el.scrollIntoView({behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth",block:"start"});if(f)setTimeout(()=>{const x=document.getElementById(f);x&&x.focus({preventScroll:true})},450)};
  const next=!d.song?{t:"Choose a song",id:"sec-song"}:!d.to.trim()?{t:"Add who it’s for",id:"sec-msg",f:"f-to"}:!d.campus?{t:"Pick a campus",id:"sec-msg",f:"campus-boni"}:!d.msg.trim()?{t:"Write a message",id:"sec-msg",f:"f-msg"}:{t:"Upload"};
@@ -360,11 +314,7 @@ const Create=({d,setD,back})=>{
   const input=draftToInput(d),bad=validateDedication(input);
   if(bad){setErr(bad);return}
   setErr("");setSaving(true);
-<<<<<<< HEAD
-  try{const sl=await createDedication(input);feedCache.clear();rememberSent(sl,d);setD({song:null,to:"",from:"",msg:"",campus:""});window.scrollTo(0,0);navigate("/s/"+sl,{state:{fromExplore:true,uploaded:true}})}
-=======
   try{const sl=await createDedication(input);trackActivity("send",d.campus);feedCache.clear();rememberSent(sl,d);setD({song:null,to:"",from:"",msg:"",campus:""});window.scrollTo(0,0);navigate("/s/"+sl,{state:{fromExplore:true,uploaded:true}})}
->>>>>>> b63b95a (update: pick a song)
   catch(e){setErr(e.message||"Couldn’t save your song. Try again.");setTimeout(()=>document.getElementById("save-error")?.focus(),50)}
   finally{setSaving(false)}
  };
@@ -389,10 +339,7 @@ const Create=({d,setD,back})=>{
       {status==="error"&&<li className="py-8"><p role="alert" className="text-mute">{error}</p><button onClick={retry} className="mt-3 px-5 py-2.5 rounded-full border border-line text-sm hover:border-ink transition-colors">Try again</button></li>}
      </ul>
      <p className="text-xs text-mute mt-2">Song info and 30-second previews from iTunes.</p>
-<<<<<<< HEAD
-=======
      {d.song?.previewUrl&&<ClipPicker key={d.song.previewUrl} d={d} setD={setD}/>}
->>>>>>> b63b95a (update: pick a song)
     </section>
     <section className="mt-12">
      <h2 id="sec-msg" className="font-serif font-bold text-2xl scroll-mt-6">2. Write the message</h2>
@@ -447,11 +394,7 @@ const Recipient=({d,back,go,reply,startOpen=false,uploaded=false})=>{
  const pu=d.song?.previewUrl;
  useEffect(()=>{if(pu)previewPlayer.warm(pu)},[pu]);
  useEffect(()=>{if(open)document.getElementById("msg-title")?.focus({preventScroll:true})},[open]);
-<<<<<<< HEAD
- const openIt=()=>{setOpen(true);window.scrollTo(0,0);if(pu)void previewPlayer.play(pu)}; /* the tap is the user gesture that lets audio start */
-=======
  const openIt=()=>{setOpen(true);window.scrollTo(0,0);if(pu){previewPlayer.setClip(pu,d.song?.clip);void previewPlayer.play(pu)}}; /* the tap is the user gesture that lets audio start */
->>>>>>> b63b95a (update: pick a song)
  return <main className="max-w-6xl mx-auto px-5 sm:px-8 pb-10 min-h-[70svh]">
   <Back back={back}/>
   {!open?<div className="relative fade mt-6 sm:mt-10 lg:grid lg:grid-cols-12 items-center">
@@ -496,11 +439,7 @@ const Btn=({onClick,children,solid})=><button onClick={onClick} className={solid
 const rowToView=r=>{
  const local=SONGS.find(x=>x.title===r.song_title&&x.artist===r.artist_name),id=r.song_track_id||String(hashN(r.song_title+r.artist_name));
  return {slug:r.slug,created:r.created_at,to:r.recipient_name||"",from:r.sender_name||"",msg:r.message||"",campus:r.campus||"",
-<<<<<<< HEAD
-  song:{a:local?.a,b:local?.b,id,provider:r.song_provider||"",title:r.song_title,artist:r.artist_name,album:r.album_name||undefined,artwork:r.album_art_url||undefined,previewUrl:r.preview_url||undefined,externalUrl:r.song_url||undefined}};
-=======
   song:{a:local?.a,b:local?.b,id,provider:r.song_provider||"",title:r.song_title,artist:r.artist_name,album:r.album_name||undefined,artwork:r.album_art_url||undefined,previewUrl:r.preview_url||undefined,externalUrl:r.song_url||undefined,clip:r.preview_length?{start:r.preview_start||0,len:r.preview_length}:undefined}};
->>>>>>> b63b95a (update: pick a song)
 };
 
 const SharedRecipient=({go,back,reply})=>{
@@ -522,10 +461,7 @@ const TITLES={home:"SendTheSongRTU",explore:"Explore · SendTheSongRTU",create:"
 export default function App(){
  const nav=useNavigate(),loc=useLocation();
  useViewportVars();
-<<<<<<< HEAD
-=======
  useEffect(()=>{trackActivity("visit")},[]);
->>>>>>> b63b95a (update: pick a song)
  const v=loc.pathname==="/"?"home":loc.pathname.startsWith("/explore")?"explore":loc.pathname.startsWith("/create")?"create":loc.pathname.startsWith("/sent")?"sent":"view";
  const go=x=>{const to=x==="home"?"/":"/"+x;if(to!==loc.pathname)nav(to);window.scrollTo(0,0)};
  const back=()=>{(window.history.state?.idx??0)>0?nav(-1):nav("/");window.scrollTo(0,0)};
@@ -552,9 +488,6 @@ export default function App(){
    </Routes>
   </div>
   {v!=="create"&&<><div className="kb-hide sm:hidden h-[calc(4rem+env(safe-area-inset-bottom,0px))]"/><TabBar v={v} go={go}/></>}
-<<<<<<< HEAD
-=======
   <StartPrompt hide={v==="create"}/>
->>>>>>> b63b95a (update: pick a song)
  </div>;
 }

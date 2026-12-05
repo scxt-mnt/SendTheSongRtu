@@ -11,11 +11,8 @@ export interface NewDedication {
   message: string;
   campus: Campus | "";
   song: { provider?: string; trackId?: string; title: string; artist: string; album?: string; albumArt?: string; previewUrl?: string; songUrl?: string } | null;
-<<<<<<< HEAD
-=======
   /** Which part of the 30-second preview plays. Omitted = the whole preview. */
   clip?: { start: number; len: number };
->>>>>>> b63b95a (update: pick a song)
 }
 
 /** The create-screen draft held in App state (and localStorage). */
@@ -25,12 +22,9 @@ export interface Draft {
   from: string;
   msg: string;
   campus: Campus | "";
-<<<<<<< HEAD
-=======
   /** Clip picked on the create screen: seconds into the preview, and length in seconds (30 = whole preview). */
   clipStart?: number;
   clipLen?: number;
->>>>>>> b63b95a (update: pick a song)
 }
 
 export interface DedicationRow {
@@ -47,11 +41,8 @@ export interface DedicationRow {
   album_art_url: string | null;
   preview_url: string | null;
   song_url: string | null;
-<<<<<<< HEAD
-=======
   preview_start: number | null;
   preview_length: number | null;
->>>>>>> b63b95a (update: pick a song)
   theme: string;
   created_at: string;
   expires_at: string | null;
@@ -74,10 +65,7 @@ export function validateDedication(i: NewDedication): string | null {
   if (i.message.trim().length > LIMITS.message) return `Messages can be up to ${LIMITS.message} characters.`;
   if (i.song.title.length > LIMITS.title || i.song.artist.length > LIMITS.artist) return "That song’s details are too long.";
   if (![i.song.albumArt, i.song.previewUrl, i.song.songUrl].every(httpsUrl)) return "Song links must be secure (https) links.";
-<<<<<<< HEAD
-=======
   if (i.clip && !(Number.isInteger(i.clip.start) && Number.isInteger(i.clip.len) && i.clip.start >= 0 && i.clip.len >= 5 && i.clip.len <= 30 && i.clip.start + i.clip.len <= 30)) return "That preview clip isn’t valid.";
->>>>>>> b63b95a (update: pick a song)
   return null;
 }
 
@@ -86,8 +74,6 @@ const clip = (v: string | undefined, max: number): string | undefined =>
 /** Drops links that would fail validation (not https, or too long) instead of blocking the save. */
 const okUrl = (u?: string): string | undefined => (u && u.length <= LIMITS.url && /^https:\/\/\S+$/i.test(u) ? u : undefined);
 
-<<<<<<< HEAD
-=======
 /** The picked clip, or undefined for the whole preview (or when the song has no preview). */
 function clipOf(d: Draft): { start: number; len: number } | undefined {
   const len = Math.floor(d.clipLen ?? 30);
@@ -95,7 +81,6 @@ function clipOf(d: Draft): { start: number; len: number } | undefined {
   return { start: Math.min(Math.max(0, Math.floor(d.clipStart ?? 0)), 30 - len), len };
 }
 
->>>>>>> b63b95a (update: pick a song)
 /** Maps the UI's draft state to the payload the Edge Function expects. Long titles are shortened to fit the limits. */
 export function draftToInput(d: Draft): NewDedication {
   const s = d.song;
@@ -116,10 +101,7 @@ export function draftToInput(d: Draft): NewDedication {
           songUrl: okUrl(s.externalUrl),
         }
       : null,
-<<<<<<< HEAD
-=======
     clip: clipOf(d),
->>>>>>> b63b95a (update: pick a song)
   };
 }
 
@@ -129,12 +111,8 @@ export async function createDedication(input: NewDedication): Promise<string> {
   if (bad) throw new Error(bad);
   if (!supabase) throw new Error("The backend isn’t connected yet. Add your Supabase keys to .env and restart.");
 
-<<<<<<< HEAD
-  const { data, error } = await supabase.functions.invoke("create-dedication", { body: input });
-=======
   const { clip, ...rest } = input;
   const { data, error } = await supabase.functions.invoke("create-dedication", { body: { ...rest, clipStart: clip?.start, clipLength: clip?.len } });
->>>>>>> b63b95a (update: pick a song)
   if (error || !data?.slug) {
     let msg = "Couldn’t save your song. Try again in a moment.";
     try {

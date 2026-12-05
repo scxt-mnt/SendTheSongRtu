@@ -55,8 +55,6 @@ Every Explore row has a link button, and opened songs (and the screen right afte
 ## Install as an app (PWA)
 `public/manifest.webmanifest`, `public/sw.js` and the icons (`icon-192.png`, `icon-512.png`, `icon-maskable-512.png`, `apple-touch-icon.png`) make the site installable. An **Install app** button appears on Home and Explore: Chrome, Edge and Android show the browser's install dialog, and iPhone/iPad show the Add to Home Screen steps. It hides itself once the app is installed. The service worker is registered only in production builds (`npm run build`), so test install on the deployed site over HTTPS, not in `npm run dev`. It caches only the app shell; Supabase, iTunes and audio always use the network.
 
-<<<<<<< HEAD
-=======
 ## Phone push notifications (prototype)
 Notifications show in the phone's normal notification tray, even when the app is closed. There are no accounts and no names: a person taps the bell once, and the app picks fun notifications from what they do.
 
@@ -100,6 +98,5 @@ The music source (iTunes) only provides **30-second previews**, never the full s
 - Playback stops at the end of the clip within about a quarter of a second (browsers report time ~4 times a second).
 - Picking a different song resets the clip to the whole preview. A real full-song clip like Instagram's needs a licensed music source (the iTunes API can't provide it).
 
->>>>>>> b63b95a (update: pick a song)
 ## Not yet built
 Rate limiting or CAPTCHA on creation (add Cloudflare Turnstile or a per-IP limit before a public launch), a way for senders to deactivate a link.

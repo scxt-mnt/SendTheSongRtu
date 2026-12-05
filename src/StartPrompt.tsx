@@ -51,8 +51,13 @@ export default function StartPrompt({ hide }: { hide: boolean }) {
     setBusy(true);
     const r = await enablePush();
     setBusy(false);
-    setPushOn(r.ok);
-    setNote(r.ok ? { ok: true, text: "You’re in. We’ll keep you posted 🎶" } : { ok: false, text: r.error });
+    if ("error" in r) {
+      setPushOn(false);
+      setNote({ ok: false, text: r.error });
+    } else {
+      setPushOn(true);
+      setNote({ ok: true, text: "You’re in. We’ll keep you posted 🎶" });
+    }
   };
 
   return (
