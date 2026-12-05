@@ -279,22 +279,27 @@ const SongRow=memo(({s,sel,onPick})=>{
  </li>});
 
 /* ---------- Clip picker: choose which part of the 30-second preview plays ---------- */
-const CLIP_LENGTHS=[10,15,30];
+const PREVIEW_LENGTH=30,MIN_CLIP_LENGTH=5;
 const ClipPicker=({d,setD})=>{
- const url=d.song.previewUrl,len=d.clipLen||30,max=30-len,start=Math.min(d.clipStart||0,max);
+ const url=d.song.previewUrl,start=Math.min(Math.max(Math.floor(d.clipStart??0),0),PREVIEW_LENGTH-MIN_CLIP_LENGTH),len=Math.min(Math.max(Math.floor(d.clipLen??PREVIEW_LENGTH),MIN_CLIP_LENGTH),PREVIEW_LENGTH-start),end=start+len;
  const p=usePreview(url,len<30?{start,len}:null),playing=p.status==="playing",busy=p.status==="loading";
- const upd=(s,l)=>{const st=Math.min(s,30-l);previewPlayer.setClip(url,l<30?{start:st,len:l}:null);setD(prev=>({...prev,clipStart:st,clipLen:l}));if(p.active)void previewPlayer.seek(url,st)};
+ const upd=(s,e)=>{const st=Math.max(0,Math.min(Math.floor(s),PREVIEW_LENGTH-MIN_CLIP_LENGTH)),en=Math.max(st+MIN_CLIP_LENGTH,Math.min(Math.floor(e),PREVIEW_LENGTH)),clipLen=en-st;previewPlayer.setClip(url,clipLen<PREVIEW_LENGTH?{start:st,len:clipLen}:null);setD(prev=>({...prev,clipStart:st,clipLen}));if(p.active)void previewPlayer.seek(url,st)};
  return <div className="mt-5 border border-line p-4">
   <h3 className="font-medium">Choose the part they hear</h3>
-  <p className="text-xs text-mute mt-1">Previews are 30 seconds long. Pick which part plays when they open your song.</p>
+  <p className="text-xs text-mute mt-1">Choose any {MIN_CLIP_LENGTH}–{PREVIEW_LENGTH} seconds from the preview. Set the start and end, then play to check your selection.</p>
   <div className="mt-3 flex items-center gap-3">
    <button type="button" onClick={p.toggle} aria-label={playing||busy?"Pause the clip":"Play the clip"} className="shrink-0 w-11 h-11 rounded-full bg-ink text-onink grid place-items-center hover:bg-wine transition-colors">{busy?<span className="spin" aria-hidden="true"/>:<Ic n={playing?"pause":"play"} s={16} fill/>}</button>
-   <div className="flex-1 min-w-0">
-    <input type="range" min="0" max={max} step="1" disabled={max===0} value={start} aria-label="Where the clip starts" aria-valuetext={`Starts at ${fmt(start)}`} style={{"--p":(max?start/max*100:0)+"%"}} onChange={e=>upd(+e.target.value,len)}/>
-    <div className="flex justify-between text-xs text-mute tabular-nums -mt-0.5"><span>Starts at {fmt(start)}</span><span>{len<30?`plays ${len}s`:"whole 30s"}</span></div>
-   </div>
+   <p className="text-sm text-mute tabular-nums">{fmt(start)}–{fmt(end)} · {len}s</p>
   </div>
-  <div role="group" aria-label="Clip length" className="flex flex-wrap gap-2 mt-3">{CLIP_LENGTHS.map(l=><button key={l} type="button" aria-pressed={len===l} onClick={()=>upd(start,l)} className={`h-10 px-4 rounded-full border text-sm transition-colors ${len===l?"bg-ink text-onink border-ink":"border-line hover:border-ink"}`}>{l===30?"Whole 30s":`${l} seconds`}</button>)}</div>
+  <div aria-hidden="true" className="relative h-1.5 rounded-full bg-paper mt-2">
+   <span className="absolute inset-y-0 rounded-full bg-wine" style={{left:`${start/PREVIEW_LENGTH*100}%`,width:`${len/PREVIEW_LENGTH*100}%`}}/>
+  </div>
+  <label className="block text-sm mt-3">Start at <span className="text-mute tabular-nums">{fmt(start)}</span>
+   <input type="range" min="0" max={end-MIN_CLIP_LENGTH} step="1" value={start} aria-label="Clip start time" aria-valuetext={`Starts at ${fmt(start)}`} style={{"--p":`${(start/(end-MIN_CLIP_LENGTH||1))*100}%`}} onChange={e=>upd(+e.target.value,end)}/>
+  </label>
+  <label className="block text-sm">End at <span className="text-mute tabular-nums">{fmt(end)}</span>
+   <input type="range" min={start+MIN_CLIP_LENGTH} max={PREVIEW_LENGTH} step="1" value={end} aria-label="Clip end time" aria-valuetext={`Ends at ${fmt(end)}`} style={{"--p":`${((end-start-MIN_CLIP_LENGTH)/(PREVIEW_LENGTH-start-MIN_CLIP_LENGTH||1))*100}%`}} onChange={e=>upd(start,+e.target.value)}/>
+  </label>
  </div>};
 
 const Create=({d,setD,back})=>{

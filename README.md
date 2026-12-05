@@ -92,7 +92,7 @@ Testing: push needs HTTPS (localhost also works). The bell only appears once `VI
 Known prototype limits: counters are all-time (no decay yet), the sender can get an instant alert for their own campus upload, and segments are simple rules rather than a learned model.
 
 ## Choose the part of the song (preview clip)
-The music source (iTunes) only provides **30-second previews**, never the full song, so the sender picks which part of those 30 seconds plays, like choosing a clip on Instagram. On the Send screen, once a song with a preview is chosen, a **Choose the part they hear** box lets them drag where the clip starts and pick 10 seconds, 15 seconds or the whole 30. The play button there previews exactly what the recipient will hear.
+The music source (iTunes) only provides **30-second previews**, never the full song, so the sender picks which part of those 30 seconds plays. On the Send screen, once a song with a preview is chosen, a **Choose the part they hear** box lets them set exact start and end times in one-second increments for any clip from 5 to 30 seconds. The play button there previews exactly what the recipient will hear.
 - Stored as `preview_start` and `preview_length` (seconds). Both empty means the whole preview, so older songs behave as before. Migration: `20260803000000_preview_clip.sql` (also updates `get_dedication` and `list_recent_dedications` to return them). **Run `npx supabase db push` before redeploying `create-dedication`**, or saving fails.
 - The recipient page and the Explore play buttons play only the chosen part, then stop and rewind to its start. The progress bar shows the clip, not the 30 seconds.
 - Playback stops at the end of the clip within about a quarter of a second (browsers report time ~4 times a second).
