@@ -1,5 +1,9 @@
 // Creates a dedication. Runs with the service-role key (server only), so the table needs no public insert access.
 import { createClient } from "npm:@supabase/supabase-js@2";
+<<<<<<< HEAD
+=======
+import { notifyNewDedication } from "../_shared/push.ts";
+>>>>>>> b63b95a (update: pick a song)
 
 const cors = {
   "Access-Control-Allow-Origin": Deno.env.get("ALLOWED_ORIGIN") ?? "*",
@@ -58,6 +62,17 @@ Deno.serve(async (req) => {
     if (trackId && !/^[A-Za-z0-9._:-]+$/.test(trackId)) throw new Bad("Song id is invalid.");
     if (Boolean(provider) !== Boolean(trackId)) throw new Bad("Song details are incomplete.");
 
+<<<<<<< HEAD
+=======
+    // Optional clip: which part of the 30-second preview plays. Both numbers or neither; whole preview = nothing stored.
+    let clipStart: number | null = null, clipLength: number | null = null;
+    if (b.clipStart != null || b.clipLength != null) {
+      const s = b.clipStart, l = b.clipLength;
+      if (!Number.isInteger(s) || !Number.isInteger(l) || s < 0 || s > 29 || l < 5 || l > 30 || s + l > 30) throw new Bad("That preview clip isn’t valid.");
+      if (!(s === 0 && l === 30)) { clipStart = s; clipLength = l; }
+    }
+
+>>>>>>> b63b95a (update: pick a song)
     const row = {
       recipient_name: text(b.recipientName, L.name, "Recipient name", true),
       sender_name: text(b.senderName, L.name, "Your name"),
@@ -71,15 +86,36 @@ Deno.serve(async (req) => {
       album_art_url: url(song.albumArt, "Album art link"),
       preview_url: url(song.previewUrl, "Preview link"),
       song_url: url(song.songUrl, "Song link"),
+<<<<<<< HEAD
+=======
+      preview_start: clipStart,
+      preview_length: clipLength,
+>>>>>>> b63b95a (update: pick a song)
       theme: "default",
       expires_at: new Date(Date.now() + EXPIRY_DAYS * 864e5).toISOString(),
     };
 
+<<<<<<< HEAD
+=======
+    if (!row.preview_url) { row.preview_start = null; row.preview_length = null; }
+
+>>>>>>> b63b95a (update: pick a song)
     const admin = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, { auth: { persistSession: false } });
     for (let i = 0; i < 5; i++) {
       const slug = newSlug();
       const { error } = await admin.from("dedications").insert({ ...row, slug });
+<<<<<<< HEAD
       if (!error) return json({ slug }, 201);
+=======
+      if (!error) {
+        // Fire the phone notifications in the background so uploading never waits on them or fails because of them.
+        const job = notifyNewDedication(admin, { slug, campus: row.campus }).catch((e) => console.error("push failed", e));
+        // deno-lint-ignore no-explicit-any
+        const rt = (globalThis as any).EdgeRuntime;
+        if (rt?.waitUntil) rt.waitUntil(job);
+        return json({ slug }, 201);
+      }
+>>>>>>> b63b95a (update: pick a song)
       if (error.code !== "23505") throw error; // only retry on slug collisions
     }
     throw new Error("Could not allocate a unique slug");

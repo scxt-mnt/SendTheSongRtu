@@ -44,3 +44,33 @@ self.addEventListener("fetch", (e) => {
     );
   }
 });
+<<<<<<< HEAD
+=======
+
+// Push notifications. Payload: { title, body, url, tag }. Alerts never include the message text.
+self.addEventListener("push", (e) => {
+  let d = {};
+  try { d = e.data ? e.data.json() : {}; } catch (_) { d = { body: e.data ? e.data.text() : "" }; }
+  e.waitUntil(
+    self.registration.showNotification(d.title || "SendTheSongRTU", {
+      body: d.body || "",
+      icon: "/icon-192.png",
+      tag: d.tag || "sts",
+      data: { url: d.url || "/" },
+    }),
+  );
+});
+
+self.addEventListener("notificationclick", (e) => {
+  e.notification.close();
+  const url = new URL((e.notification.data && e.notification.data.url) || "/", self.location.origin).href;
+  e.waitUntil(
+    self.clients.matchAll({ type: "window", includeUncontrolled: true }).then(async (list) => {
+      for (const c of list) {
+        try { const w = "navigate" in c ? await c.navigate(url) : null; return (w || c).focus(); } catch (_) { /* try the next window */ }
+      }
+      return self.clients.openWindow(url);
+    }),
+  );
+});
+>>>>>>> b63b95a (update: pick a song)

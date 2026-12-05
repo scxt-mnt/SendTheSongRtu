@@ -55,5 +55,51 @@ Every Explore row has a link button, and opened songs (and the screen right afte
 ## Install as an app (PWA)
 `public/manifest.webmanifest`, `public/sw.js` and the icons (`icon-192.png`, `icon-512.png`, `icon-maskable-512.png`, `apple-touch-icon.png`) make the site installable. An **Install app** button appears on Home and Explore: Chrome, Edge and Android show the browser's install dialog, and iPhone/iPad show the Add to Home Screen steps. It hides itself once the app is installed. The service worker is registered only in production builds (`npm run build`), so test install on the deployed site over HTTPS, not in `npm run dev`. It caches only the app shell; Supabase, iTunes and audio always use the network.
 
+<<<<<<< HEAD
+=======
+## Phone push notifications (prototype)
+Notifications show in the phone's normal notification tray, even when the app is closed. There are no accounts and no names: a person taps the bell once, and the app picks fun notifications from what they do.
+
+**Signals (kept as simple counters, per device):** searches, songs opened, songs sent, which campus they look at (Pasig/Boni), visits and when they were last seen. Search words and names are never stored. Counters are collected on the device from the first visit and uploaded when notifications are turned on (`src/lib/push.ts`, `trackActivity`), then kept up to date.
+
+**Who gets what (`supabase/functions/push-nudge`, picks the first segment that fits):**
+1. Searched in the last 7 days and new songs landed since: "Still looking for a song? 👀 3 new songs on Pasig campus since you last searched."
+2. Has sent a song (2+ days ago): "Your last song was a good one 💌 Who else deserves one?"
+3. Away 3+ days: "We missed you 🎶 5 songs sent on Boni campus since you left."
+4. Likes opening songs: "Fresh songs on Pasig campus 🎧 4 new today."
+5. Everyone else: playful questions ("Did someone send you a song? 👀") and real totals.
+The campus is whichever one they look at more. Templates mix English and Taglish and never repeat the last one sent. Every number is real, and no notification claims a song was sent to *them*.
+
+**Instant alerts:** after an upload, `create-dedication` calls `_shared/push.ts` and tells devices that lean toward that campus (or have no lean yet), at most one every 6 hours each, and only if they opened the app in the last 14 days. Notifications never include the message text.
+
+**Start-up prompt (`src/StartPrompt.tsx`):** 2.5 seconds after the app opens, a small banner asks people to install it (the browser's install dialog on Android/Chrome, the Add to Home Screen steps on iPhone). Once the app is installed (or if the browser can't install it), the banner asks them to turn on notifications with one tap. It never asks the browser for permission by itself, because browsers block or penalise that; the button tap does. "Not now" hides it for 7 days. It is hidden on the Send screen.
+
+**Limits:** one notification per person per ~20 hours (any kind counts), and the scheduled nudges only run 8:00-21:00 Manila time. Tapping one opens Explore, Send, or the song.
+
+Setup:
+1. `npx web-push generate-vapid-keys` (once). Put the **public** key in `.env` as `VITE_VAPID_PUBLIC_KEY` (and in your host's env vars, then redeploy the site).
+2. `npx supabase secrets set VAPID_PUBLIC_KEY=... VAPID_PRIVATE_KEY=... VAPID_SUBJECT=mailto:you@example.com CRON_SECRET=<any long random string>`
+3. `npx supabase db push` (runs `20260801000000_push_notifications.sql`, then `20260802000000_push_activity.sql`), then `npx supabase functions deploy create-dedication` and `npx supabase functions deploy push-nudge --no-verify-jwt`.
+4. Schedule the nudges (Supabase SQL Editor; needs the `pg_cron` and `pg_net` extensions enabled). 04:00 and 11:00 UTC are 12:00 and 19:00 in Manila:
+```sql
+select cron.schedule('sts-nudge-noon', '0 4 * * *', $$select net.http_post(
+  url := 'https://YOUR-PROJECT-REF.supabase.co/functions/v1/push-nudge',
+  headers := '{"Content-Type":"application/json","x-cron-secret":"YOUR_CRON_SECRET"}'::jsonb, body := '{}'::jsonb)$$);
+select cron.schedule('sts-nudge-evening', '0 11 * * *', $$select net.http_post(
+  url := 'https://YOUR-PROJECT-REF.supabase.co/functions/v1/push-nudge',
+  headers := '{"Content-Type":"application/json","x-cron-secret":"YOUR_CRON_SECRET"}'::jsonb, body := '{}'::jsonb)$$);
+```
+Testing: push needs HTTPS (localhost also works). The bell only appears once `VITE_VAPID_PUBLIC_KEY` is set. On **iPhone/iPad** (iOS 16.4+) it only works after "Add to Home Screen" and opening the app from the icon. Turn notifications on, search and open a few songs, then trigger a nudge by hand (only sends 8:00-21:00 Manila time, and not to a device notified in the last 20 hours): `curl -X POST -H "x-cron-secret: YOUR_CRON_SECRET" https://YOUR-PROJECT-REF.supabase.co/functions/v1/push-nudge` returns how many were sent per segment. To re-test, clear `last_notified_at` in the `push_subscriptions` table.
+
+Known prototype limits: counters are all-time (no decay yet), the sender can get an instant alert for their own campus upload, and segments are simple rules rather than a learned model.
+
+## Choose the part of the song (preview clip)
+The music source (iTunes) only provides **30-second previews**, never the full song, so the sender picks which part of those 30 seconds plays, like choosing a clip on Instagram. On the Send screen, once a song with a preview is chosen, a **Choose the part they hear** box lets them drag where the clip starts and pick 10 seconds, 15 seconds or the whole 30. The play button there previews exactly what the recipient will hear.
+- Stored as `preview_start` and `preview_length` (seconds). Both empty means the whole preview, so older songs behave as before. Migration: `20260803000000_preview_clip.sql` (also updates `get_dedication` and `list_recent_dedications` to return them). **Run `npx supabase db push` before redeploying `create-dedication`**, or saving fails.
+- The recipient page and the Explore play buttons play only the chosen part, then stop and rewind to its start. The progress bar shows the clip, not the 30 seconds.
+- Playback stops at the end of the clip within about a quarter of a second (browsers report time ~4 times a second).
+- Picking a different song resets the clip to the whole preview. A real full-song clip like Instagram's needs a licensed music source (the iTunes API can't provide it).
+
+>>>>>>> b63b95a (update: pick a song)
 ## Not yet built
 Rate limiting or CAPTCHA on creation (add Cloudflare Turnstile or a per-IP limit before a public launch), a way for senders to deactivate a link.

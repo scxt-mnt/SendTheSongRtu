@@ -21,7 +21,15 @@ const MESSAGES = {
   decode: "Couldn’t play this preview.",
 } as const;
 
+<<<<<<< HEAD
 class PreviewPlayer {
+=======
+/** Part of a preview to play: starts `start` seconds in and stops after `len` seconds. */
+export interface PreviewClip { start: number; len: number }
+
+class PreviewPlayer {
+  private clips = new Map<string, PreviewClip>();
+>>>>>>> b63b95a (update: pick a song)
   private audio: HTMLAudioElement | null = null;
   private state: PreviewState = IDLE;
   private listeners = new Set<() => void>();
@@ -52,7 +60,22 @@ class PreviewPlayer {
     a.addEventListener("waiting", () => { if (this.state.status === "playing") this.set({ status: "loading" }); });
     a.addEventListener("playing", () => { if (this.state.src) this.set({ status: "playing", error: null }); });
     a.addEventListener("pause", () => { if (this.state.status === "playing" && !a.ended) this.set({ status: "paused" }); });
+<<<<<<< HEAD
     a.addEventListener("timeupdate", () => { if (this.state.src) this.set({ currentTime: a.currentTime }); });
+=======
+    a.addEventListener("timeupdate", () => {
+      if (!this.state.src) return;
+      const clip = this.clips.get(this.state.src);
+      if (clip && !a.paused && a.currentTime >= clip.start + clip.len) {
+        // End of the picked part: stop and rewind to its start so the next tap replays just that part.
+        a.pause();
+        a.currentTime = clip.start;
+        this.set({ status: "paused", currentTime: clip.start });
+        return;
+      }
+      this.set({ currentTime: a.currentTime });
+    });
+>>>>>>> b63b95a (update: pick a song)
     a.addEventListener("durationchange", () => { if (this.state.src && Number.isFinite(a.duration) && a.duration > 0) this.set({ duration: a.duration }); });
     a.addEventListener("loadedmetadata", () => {
       if (this.pendingSeek != null && Number.isFinite(a.duration)) {
@@ -98,10 +121,25 @@ class PreviewPlayer {
     return this.start(a);
   }
 
+<<<<<<< HEAD
   play(src: string, startAt: number | null = null): Promise<void> {
     const a = this.ensureAudio();
     if (this.state.src !== src || this.state.status === "error") return this.load(src, startAt);
     if (startAt != null) this.applySeek(a, startAt);
+=======
+  /** Sets (or with null, clears) the part of `src` that plays. Takes effect on the next play(). */
+  setClip(src: string, clip: PreviewClip | null | undefined) {
+    if (clip && clip.len > 0) this.clips.set(src, { start: Math.max(0, clip.start), len: clip.len });
+    else this.clips.delete(src);
+  }
+
+  play(src: string, startAt: number | null = null): Promise<void> {
+    const a = this.ensureAudio();
+    const clip = this.clips.get(src);
+    if (this.state.src !== src || this.state.status === "error") return this.load(src, startAt ?? clip?.start ?? null);
+    if (startAt != null) this.applySeek(a, startAt);
+    else if (clip && (a.currentTime < clip.start - 0.05 || a.currentTime >= clip.start + clip.len - 0.05)) this.applySeek(a, clip.start);
+>>>>>>> b63b95a (update: pick a song)
     return this.start(a);
   }
 
